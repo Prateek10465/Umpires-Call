@@ -13,8 +13,8 @@
 We do **not** claim to have invented AI captain pickers or matchup stats. Instead, our defensible novelty is the combination of five verifiable properties:
 1. **In-page delivery** on the sites users already browse (modeled on FantasyPros' US fantasy football overlay; we found no cricket equivalent for Indian fantasy workflows).
 2. **Uncertainty-aware matchups:** Empirical-Bayes shrinkage (`engine/shrinkage.py`) pulls tiny samples (e.g., 6 balls) toward the batter's baseline, paired with explicit confidence labels, phase tags (`PP` / `MID` / `DEATH`), and expected-points intervals. On 1,615 IPL batter-bowler pairs (`engine/insights.py`), **92.6%** of extreme `< 12`-ball samples regressed toward baseline, and shrinkage cut SR MAE by **34.8%** (`46.5` -> `30.3`).
-3. **Reproducible, leakage-free backtest (`engine/backtest.py`):** Evaluates 367 matches (2022–2026) using strictly pre-match data (`date < match.date`), beating Season Average (+4.94 pts/match) and Random (+14.19 pts/match).
-4. **Grounded, validated AI explanations (`ai/explain.py`):** Every number in LLM output is checked against the engine's evidence packet; ungrounded outputs fall back to deterministic templates.
+3. **Reproducible, leakage-free backtest (`engine/backtest.py`):** Evaluates 367 matches (2022–2026) using strictly pre-match data (`date < match.date`), beating Season Average (`68.29` vs `63.02` pts/match, `20.71%` vs `17.44%` top-3 hit rate) and Random (`53.58` pts/match).
+4. **Grounded, validated AI explanations (`ai/explain.py`):** Every number in LLM output is checked against the engine's evidence packet; ungrounded outputs fall back to deterministic templates, with offline Web Speech playback and interactive `"Why Not X?"` counterfactuals.
 5. **Transparent, versioned scoring (`config/scoring.json`):** Every rule carries `verified: true/false` and its source.
 
 ## 3. Existing Work & Gap (20 pts)
@@ -25,6 +25,6 @@ See [docs/competitors.md](competitors.md) for the full table. In summary:
 
 ## 4. Combo Integration (20 pts)
 The hardest challenge in combining **295K+ ball-by-ball rows + fantasy player + browser extension** is delivering fast, trustworthy, uncertainty-aware advice inside third-party pages without shipping a 45 MB CSV or a backend server:
-- **Offline precomputation:** `pipeline/export_bundle.py` distills 295,732 deliveries into a 324 KB JSON bundle (`358` active players, `1,252` shrunk matchups, `3` sample 2026 matches).
-- **CSS isolation:** Closed Shadow DOM prevents host page styles from breaking the overlay.
+- **Offline precomputation:** `pipeline/export_bundle.py` distills 295,732 deliveries into a `375 KB` JSON bundle (`358` active players with recent-era roles, `1,252` shrunk phase-tagged matchups, `6` IPL 2026 matches with canonical venue profiles, and full-name alias matching).
+- **CSS & CSP isolation:** Closed Shadow DOM prevents host page styles from breaking the overlay; zero inline event handlers (`addEventListener` only) keeps it strictly MV3 CSP compliant.
 - **Twist readiness:** Scoring rules (`config/scoring.json`), model weights (`config/app.json`), and UI templates are decoupled from `engine/`, allowing rapid adaptation when the Snowball Twist is revealed.
