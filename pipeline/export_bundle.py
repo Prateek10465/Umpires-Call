@@ -145,9 +145,9 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
                 "phase": dom_phase,
             }
 
-    # Latest 6 matches as sample fixtures
+    # Latest 12 matches as sample fixtures (covers all 10 IPL franchises)
     recent_matches = conn.execute(
-        "SELECT match_id, date, venue, team1, team2 FROM matches ORDER BY date DESC, match_id DESC LIMIT 6"
+        "SELECT match_id, date, venue, team1, team2 FROM matches ORDER BY date DESC, match_id DESC LIMIT 12"
     ).fetchall()
     sample_matches = []
     for mid, mdate, venue, t1, t2 in recent_matches:
