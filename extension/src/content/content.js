@@ -147,6 +147,21 @@
     `;
   }
 
+  function teamRingColor(team) {
+    const t = (team || "").toLowerCase();
+    if (t.includes("gujarat")) return "#1b2845";
+    if (t.includes("bengaluru")) return "#a61c2e";
+    if (t.includes("rajasthan")) return "#e6007e";
+    if (t.includes("chennai")) return "#f5b700";
+    if (t.includes("hyderabad")) return "#f26522";
+    if (t.includes("mumbai")) return "#004ba0";
+    if (t.includes("kolkata")) return "#3a225d";
+    if (t.includes("delhi")) return "#0078bc";
+    if (t.includes("punjab")) return "#d71920";
+    if (t.includes("lucknow")) return "#00a6d6";
+    return "#f4932a";
+  }
+
   function playerAvatarHtml(name, team) {
     const path = PLAYER_PHOTOS[name];
     if (path) {
@@ -479,6 +494,10 @@
     const widthPct = Math.min(100 - leftPct, Math.max(6, ((pk.high - pk.low) / 135) * 100));
     const ptPct = Math.min(98, Math.max(2, (pk.expectedPoints / 135) * 100));
 
+    const actualLine = pk.actualPoints !== undefined
+      ? `<div style="font-size:9.5px;color:#2b7a2b;font-weight:700;text-align:right;margin-top:2px">Actual: ${pk.actualPoints} pts</div>`
+      : ``;
+
     popover.innerHTML = `
       <div class="pop-hdr">
         <div>
@@ -488,6 +507,7 @@
         <div>
           <div class="pop-big">${pk.expectedPoints}</div>
           <div class="pop-range">[${pk.low}–${pk.high} pts]</div>
+          ${actualLine}
         </div>
       </div>
       <div class="bar-wrap">
@@ -609,18 +629,21 @@
           ${cap1 && cap2 ? `
             <div class="pair">
               <div class="av-wrap">
-                <div class="av">${playerAvatarHtml(cap1.playerId, cap1.team)}<span class="av-tag c">2x C</span></div>
+                <div class="av" style="padding:2px;background:${teamRingColor(cap1.team)}">${playerAvatarHtml(cap1.playerId, cap1.team)}<span class="av-tag c">2x C</span></div>
                 <div class="av-name">${cap1.playerId}</div>
-                <div class="av-pts">${cap1.expectedPoints} pts</div>
+                <div class="av-pts">${cap1.expectedPoints} pts${cap1.actualPoints !== undefined ? ` <span style="color:#2b7a2b;font-weight:700">(${cap1.actualPoints})</span>` : ""}</div>
               </div>
               <div class="av-wrap">
-                <div class="av">${playerAvatarHtml(cap2.playerId, cap2.team)}<span class="av-tag vc">1.5x VC</span></div>
+                <div class="av" style="padding:2px;background:${teamRingColor(cap2.team)}">${playerAvatarHtml(cap2.playerId, cap2.team)}<span class="av-tag vc">1.5x VC</span></div>
                 <div class="av-name">${cap2.playerId}</div>
-                <div class="av-pts">${cap2.expectedPoints} pts</div>
+                <div class="av-pts">${cap2.expectedPoints} pts${cap2.actualPoints !== undefined ? ` <span style="color:#2b7a2b;font-weight:700">(${cap2.actualPoints})</span>` : ""}</div>
               </div>
             </div>
           ` : ""}
-          <button class="brief-pill" id="speak-brief-btn">▶ Hear Grounded Captain's Brief</button>
+          <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
+            <button class="brief-pill" id="speak-brief-btn">▶ Brief</button>
+            <button class="brief-pill" id="share-card-btn">↗ Share Card</button>
+          </div>
         </div>
         <div class="orange-strip">
           <div class="os-item" title="Mean #1 captain points across 367 IPL matches (2022–2026), strictly pre-match data (136.58 at 2x)"><strong>${btModel}</strong><span>Our Model</span></div>
@@ -696,6 +719,25 @@
         const utter = new SpeechSynthesisUtterance(txt);
         utter.rate = 1.03;
         window.speechSynthesis.speak(utter);
+      });
+    }
+    const shareBtn = shadow.getElementById("share-card-btn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        if (!match || !cap1 || !cap2) return;
+        const card = [
+          `🏏 Umpire's Call — ${match.team1} vs ${match.team2} (${match.date})`,
+          `👑 2x C: ${cap1.playerId} — ${cap1.expectedPoints} pts [${cap1.low}–${cap1.high}]`,
+          `🥈 1.5x VC: ${cap2.playerId} — ${cap2.expectedPoints} pts [${cap2.low}–${cap2.high}]`,
+          `📊 Backtest: ${btModel} vs ${btSeason} Season Avg · ${insightReg}% Small-Sample Trap Rate`,
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(card);
+          shareBtn.textContent = "✓ Copied!";
+          setTimeout(() => { shareBtn.textContent = "↗ Share Card"; }, 1600);
+        } catch {
+          shareBtn.textContent = "Copy blocked";
+        }
       });
     }
   }

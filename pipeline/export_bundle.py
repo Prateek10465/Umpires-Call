@@ -166,6 +166,21 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
             before_date=mdate,
             cfg=app_cfg,
         )
+        # Attach actual realized points ONLY for post-match display validation (never used in ranking)
+        actual_map = {
+            r[0]: round(float(r[1]), 1)
+            for r in conn.execute(
+                "SELECT player, total FROM player_match_points WHERE match_id = ?",
+                (mid,),
+            )
+        }
+        enriched_rankings = []
+        for p in match_picks:
+            d = p.to_dict()
+            if p.player_id in actual_map:
+                d["actualPoints"] = actual_map[p.player_id]
+            enriched_rankings.append(d)
+
         # Generate grounded Captain's Brief for #1 pick (offline-safe, number-validated)
         top_pick_dict = match_picks[0].to_dict() if match_picks else None
         brief = explain(top_pick_dict, api_key=None) if top_pick_dict else {"text": "", "grounded": True}
@@ -178,7 +193,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
             "team1": c_t1,
             "team2": c_t2,
             "squad": squad,
-            "captainRankings": [p.to_dict() for p in match_picks],
+            "captainRankings": enriched_rankings,
             "captainsBrief": brief,
         })
 
