@@ -1,0 +1,48 @@
+# Umpire's Call — Fantasy Cricket Co-Pilot
+
+> Existing tools tell you who to captain; we show you, inside the page where you decide, how much to trust each matchup and prove the method beats naive baselines on past seasons.
+
+**Umpire's Call** is a Manifest V3 browser extension and Python analytics engine that turns 19 seasons of IPL ball-by-ball data (2008–2026, 1,243 matches, 295,732 deliveries) into **uncertainty-aware matchup intel** and **captain/vice-captain rankings** right inside the pages fantasy players already visit.
+
+## Key Features
+1. **Config-Driven Fantasy Points Engine (`engine/points.py`, `config/scoring.json`):** Converts ball-by-ball deliveries into Dream11 T20 fantasy points, excluding super overs and flagging every rule with `verified: true/false` and its source.
+2. **Empirical-Bayes Shrinkage Matchups (`engine/shrinkage.py`, `engine/matchups.py`):** Shrinks small-sample batter-vs-bowler cells toward the batter's baseline and displays an explicit `low` / `medium` / `high` confidence label.
+3. **Captain & Vice-Captain Ranker (`engine/captain.py`):** Combines exponentially weighted recent form, shrunk career baseline, venue edge, and matchup edge into an expected-points interval `[low, high]` with inspectable `drivers`.
+4. **Leakage-Free Backtest (`engine/backtest.py`):** Replays 367 IPL matches (2022–2026) using strictly pre-match data (`date < match.date`).
+5. **Offline-First Shadow DOM Extension (`extension/`):** Ships a 324 KB precomputed bundle (`extension/data/copilot_bundle.json`) covering 358 active players and 1,252 matchups, injected via a closed Shadow DOM.
+6. **Grounded AI Explainer & Counterfactual Q&A (`ai/`):** Validates that every number in LLM output appears in the engine's evidence packet, with deterministic offline fallback and cached ElevenLabs TTS.
+
+## Leakage-Free Backtest Results (2022–2026, 367 Matches)
+Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from ball-by-ball data):
+
+| Strategy | Mean Captain Pts | At 2x (Captain) | Top-3 Hit Rate |
+|---|---:|---:|---:|
+| **Umpire's Call (Shrinkage + Recency + Venue)** | **67.64** | **135.28** | **20.16%** |
+| Season Average Baseline | 62.70 | 125.40 | 18.53% |
+| Career Average Baseline | 59.83 | 119.66 | 17.44% |
+| Random Squad Pick | 53.45 | 106.90 | 11.17% |
+
+## Quickstart & Reproducibility
+
+### 1. Dataset
+Place the Cricsheet-derived IPL CSVs (`matches.csv`, `match_players.csv`, `deliveries.csv`) in `data/raw/bb-ipl-9b1f59/`.  
+Data credit: *Data from cricsheet.org* (ODC-By 1.0).
+
+### 2. Build Processed Data, Run Backtest, & Export Extension Bundle
+```bash
+python pipeline/build_data.py
+python engine/backtest.py
+python pipeline/export_bundle.py
+pytest -v
+```
+
+### 3. Load the Chrome Extension
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. Open `extension/mock/fantasy-page.html` (or any ESPNcricinfo / Cricbuzz match page) and hover over any player name, or click the extension icon for the Captain Ranker popup.
+
+## Documentation
+- [Round 1 Design Plan](docs/design-plan.md)
+- [Competitor Analysis & Gap](docs/competitors.md)
+- [Data Dictionary](docs/data-dictionary.md)
+- [Limitations & Unverified Rules](docs/limitations.md)
