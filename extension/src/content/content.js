@@ -86,12 +86,12 @@
 
   function playerAvatarHtml(name, team) {
     const path = PLAYER_PHOTOS[name];
-    const svg = playerAvatarSvg(name, team);
     if (path) {
       const src = path.startsWith("http") ? path : chrome.runtime.getURL(path);
-      return `<div style="position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;">${svg}<img class="uc-av-img" src="${src}" alt="${name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" /></div>`;
+      const svg = playerAvatarSvg(name, team);
+      return `<div class="uc-av-wrap" style="position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#f4f6f9;"><div class="uc-av-fallback" style="display:none;width:100%;height:100%;">${svg}</div><img class="uc-av-img" src="${src}" alt="${name}" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" /></div>`;
     }
-    return svg;
+    return playerAvatarSvg(name, team);
   }
 
   function findMatchups(playerId, limit = 2) {
@@ -556,7 +556,11 @@
     `;
 
     shadow.querySelectorAll(".uc-av-img").forEach((img) => {
-      img.addEventListener("error", () => img.remove());
+      img.addEventListener("error", () => {
+        const fb = img.parentElement?.querySelector(".uc-av-fallback");
+        if (fb) fb.style.display = "block";
+        img.remove();
+      });
     });
     shadow.getElementById("toggle-btn").addEventListener("click", () => {
       collapsed = !collapsed;
