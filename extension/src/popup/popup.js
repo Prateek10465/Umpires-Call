@@ -17,6 +17,20 @@
     "JC Buttler": "assets/players/jos_buttler.jpg",
     "Rashid Khan": "assets/players/rashid_khan.jpg",
     "JR Hazlewood": "assets/players/josh_hazlewood.jpg",
+    "V Suryavanshi": "assets/players/vaibhav_suryavanshi.jpg",
+    "JC Archer": "assets/players/jofra_archer.jpg",
+    "Ishan Kishan": "assets/players/ishan_kishan.jpg",
+    "KL Rahul": "assets/players/kl_rahul.jpg",
+    "C Green": "assets/players/cameron_green_cricketer.jpg",
+    "SP Narine": "assets/players/sunil_narine.jpg",
+    "RD Rickelton": "assets/players/ryan_rickelton.jpg",
+    "RG Sharma": "assets/players/rohit_sharma.jpg",
+    "SA Yadav": "assets/players/suryakumar_yadav.jpg",
+    "HH Pandya": "assets/players/hardik_pandya.jpg",
+    "TM Head": "assets/players/travis_head.jpg",
+    "PJ Cummins": "assets/players/pat_cummins.jpg",
+    "SV Samson": "assets/players/sanju_samson.jpg",
+    "YBK Jaiswal": "assets/players/yashasvi_jaiswal.jpg",
   };
 
   function playerAvatarHtml(name, team) {
