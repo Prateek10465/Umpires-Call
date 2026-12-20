@@ -63,9 +63,15 @@
 
   document.getElementById("meta").textContent = `${bundle.playerCount} players · ${bundle.matchupCount} H2H`;
 
-  const m = bundle.sampleMatches && bundle.sampleMatches[0];
-  if (m) {
-    document.getElementById("match-date").textContent = m.date;
+  const matches = bundle.sampleMatches || [];
+  const matchSel = document.getElementById("match-sel");
+  matchSel.innerHTML = matches.map((m, i) =>
+    `<option value="${i}">${m.date} · ${m.team1.split(" ").map(w=>w[0]).join("")} vs ${m.team2.split(" ").map(w=>w[0]).join("")}</option>`
+  ).join("");
+
+  function renderMatch(idx) {
+    const m = matches[idx];
+    if (!m) return;
     const ranks = m.captainRankings;
     const c1 = ranks[0];
     const c2 = ranks[1];
@@ -89,13 +95,16 @@
       ` : ""}
     `;
 
-    document.getElementById("list-sec").innerHTML = ranks.slice(2, 6).map((p, idx) => `
+    document.getElementById("list-sec").innerHTML = ranks.slice(2, 6).map((p, i) => `
       <div class="pick-row">
-        <span><strong>#${idx + 3} ${p.playerId}</strong> <span class="badge conf-${p.confidence}">${p.confidence}</span></span>
+        <span><strong>#${i + 3} ${p.playerId}</strong> <span class="badge conf-${p.confidence}">${p.confidence}</span></span>
         <span><strong style="color:#f4932a">${p.expectedPoints} pts</strong> <span style="color:#7a8086">[${p.low}–${p.high}]</span></span>
       </div>
     `).join("");
   }
+
+  renderMatch(0);
+  matchSel.addEventListener("change", (e) => renderMatch(parseInt(e.target.value, 10) || 0));
 
   const bt = bundle.backtest;
   if (bt && bt.strategies) {
