@@ -11,7 +11,7 @@
 ## Tech Stack
 - **Analytics & Pipeline:** Python 3.12, SQLite, NumPy, Pytest (zero heavy dependencies; runs in ~15s from a fresh clone)
 - **Browser Extension:** Chrome Manifest V3, Vanilla JS, Closed Shadow DOM overlay + Offline JSON bundle (`324 KB`)
-- **AI & Voice:** Grounded number-validated LLM explainer + deterministic offline template fallback + cached ElevenLabs TTS
+- **AI:** Grounded number-validated LLM explainer + deterministic offline template fallback + counterfactual Q&A
 
 ## How Format (and Twist) Shaped the Design
 - **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact `442 KB` JSON bundle (`extension/data/copilot_bundle.json`) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
@@ -34,7 +34,7 @@
 3. **Captain & Vice-Captain Ranker (`engine/captain.py`):** Combines exponentially weighted recent form, shrunk career baseline, venue edge, and matchup edge into an expected-points interval `[low, high]` with inspectable `drivers`.
 4. **Leakage-Free Backtest (`engine/backtest.py`):** Replays 367 IPL matches (2022–2026) using strictly pre-match data (`date < match.date`).
 5. **Offline-First Shadow DOM Extension (`extension/`):** Ships a 324 KB precomputed bundle (`extension/data/copilot_bundle.json`) covering 358 active players and 1,252 matchups, injected via a closed Shadow DOM.
-6. **Grounded AI Explainer & Counterfactual Q&A (`ai/`):** Validates that every number in LLM output appears in the engine's evidence packet, with deterministic offline fallback and cached ElevenLabs TTS.
+6. **Grounded AI Explainer & Counterfactual Q&A (`ai/`):** Validates that every number in LLM output appears in the engine's evidence packet, with deterministic offline fallback and `"Why Not X?"` comparisons.
 
 ## Leakage-Free Backtest & Empirical Data Insight
 Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from ball-by-ball data across **367 IPL matches, 2022–2026**):

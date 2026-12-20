@@ -14,7 +14,7 @@ We do **not** claim to have invented AI captain pickers or matchup stats. Instea
 1. **In-page delivery** on the sites users already browse (modeled on FantasyPros' US fantasy football overlay; we found no cricket equivalent for Indian fantasy workflows).
 2. **Uncertainty-aware matchups:** Empirical-Bayes shrinkage (`engine/shrinkage.py`) pulls tiny samples (e.g., 6 balls) toward the batter's baseline, paired with explicit confidence labels, phase tags (`PP` / `MID` / `DEATH`), and expected-points intervals. On 1,615 IPL batter-bowler pairs (`engine/insights.py`), **92.6%** of extreme `< 12`-ball samples regressed toward baseline, and shrinkage cut SR MAE by **34.8%** (`46.5` -> `30.3`).
 3. **Reproducible, leakage-free backtest (`engine/backtest.py`):** Evaluates 367 matches (2022–2026) using strictly pre-match data (`date < match.date`), beating Season Average (`68.29` vs `63.02` pts/match, `20.71%` vs `17.44%` top-3 hit rate) and Random (`53.58` pts/match).
-4. **Grounded, validated AI explanations (`ai/explain.py`):** Every number in LLM output is checked against the engine's evidence packet; ungrounded outputs fall back to deterministic templates, with offline Web Speech playback and interactive `"Why Not X?"` counterfactuals.
+4. **Grounded, validated AI explanations (`ai/explain.py`):** Every number in LLM output is checked against the engine's evidence packet; ungrounded outputs fall back to deterministic templates, paired with interactive `"Why Not X?"` counterfactuals.
 5. **Transparent, versioned scoring (`config/scoring.json`):** Every rule carries `verified: true/false` and its source.
 
 ## 3. Existing Work & Gap (20 pts)
