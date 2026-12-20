@@ -9,6 +9,24 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  const PLAYER_PHOTOS = {
+    "Shubman Gill": "assets/players/shubman_gill.jpg",
+    "K Rabada": "assets/players/kagiso_rabada.jpg",
+    "V Kohli": "assets/players/virat_kohli.jpg",
+    "JC Buttler": "assets/players/jos_buttler.jpg",
+    "Rashid Khan": "assets/players/rashid_khan.jpg",
+    "JR Hazlewood": "assets/players/josh_hazlewood.jpg",
+  };
+
+  function playerAvatarHtml(name, team) {
+    const path = PLAYER_PHOTOS[name];
+    if (path) {
+      const src = chrome.runtime.getURL(path);
+      return `<img src="${src}" alt="${name}" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" />`;
+    }
+    return playerAvatarSvg(name, team);
+  }
+
   function playerAvatarSvg(name, team) {
     let h = 0;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
@@ -57,12 +75,12 @@
       ${c1 && c2 ? `
         <div class="pair">
           <div class="av-wrap">
-            <div class="av av-c">${playerAvatarSvg(c1.playerId, c1.team)}<span class="av-tag">2x C</span></div>
+            <div class="av av-c">${playerAvatarHtml(c1.playerId, c1.team)}<span class="av-tag">2x C</span></div>
             <div class="av-name">${c1.playerId}</div>
             <div class="av-pts">${c1.expectedPoints} pts [${c1.low}–${c1.high}]</div>
           </div>
           <div class="av-wrap">
-            <div class="av av-vc">${playerAvatarSvg(c2.playerId, c2.team)}<span class="av-tag">1.5x VC</span></div>
+            <div class="av av-vc">${playerAvatarHtml(c2.playerId, c2.team)}<span class="av-tag">1.5x VC</span></div>
             <div class="av-name">${c2.playerId}</div>
             <div class="av-pts">${c2.expectedPoints} pts [${c2.low}–${c2.high}]</div>
           </div>

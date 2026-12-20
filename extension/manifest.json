@@ -30,7 +30,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["data/copilot_bundle.json"],
+      "resources": ["data/copilot_bundle.json", "assets/players/*"],
       "matches": ["<all_urls>"]
     }
   ]
