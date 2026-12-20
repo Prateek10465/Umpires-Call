@@ -1,0 +1,149 @@
+"""Export compact precomputed JSON bundle for the offline-first browser extension."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
+
+from engine.aggregates import ensure_player_match_points, infer_player_roles
+from engine.captain import rank_captains
+from engine.config import load_app_config, load_scoring_config
+from engine.matchups import get_matchup
+
+
+def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    app_cfg = cfg or load_app_config()
+    scoring_cfg = load_scoring_config()
+    ensure_player_match_points(conn)
+    roles = infer_player_roles(conn)
+
+    # Active players (appeared in 2023-2026)
+    active_rows = conn.execute(
+        "SELECT DISTINCT player, team FROM player_match_points WHERE season_year >= 2023 ORDER BY date DESC"
+    ).fetchall()
+    latest_team: dict[str, str] = {}
+    for p, t in active_rows:
+        if p not in latest_team and t:
+            latest_team[p] = t
+
+    active_players = [(p, latest_team.get(p, "")) for p in sorted(latest_team.keys())]
+
+    # Rank all active players on a neutral baseline for quick lookup
+    picks = rank_captains(conn, active_players, venue="", cfg=app_cfg)
+    players_out: dict[str, Any] = {}
+    for pk in picks:
+        players_out[pk.player_id] = {
+            "id": pk.player_id,
+            "team": pk.team,
+            "role": roles.get(pk.player_id, "BAT"),
+            "expectedPoints": round(pk.expected_points, 1),
+            "low": pk.low,
+            "high": pk.high,
+            "confidence": pk.confidence,
+            "matchesPlayed": pk.matches_played,
+            "drivers": pk.drivers,
+        }
+
+    # Top matchups among active players (balls >= 6)
+    active_set = set(players_out.keys())
+    pair_rows = conn.execute(
+        """
+        SELECT batter, bowler, COUNT(*) as balls
+        FROM deliveries
+        WHERE innings <= 2 AND wides = 0
+        GROUP BY batter, bowler
+        HAVING balls >= 6
+        ORDER BY balls DESC
+        LIMIT 2500
+        """
+    ).fetchall()
+
+    matchups_out: dict[str, Any] = {}
+    for batter, bowler, _ in pair_rows:
+        if batter in active_set and bowler in active_set:
+            mu = get_matchup(conn, batter, bowler, cfg=app_cfg)
+            key = f"{batter}||{bowler}"
+            matchups_out[key] = {
+                "balls": mu.balls,
+                "runs": mu.runs,
+                "dismissals": mu.dismissals,
+                "rawSR": round(mu.raw_strike_rate, 1),
+                "shrunkSR": round(mu.shrunk_strike_rate, 1),
+                "shrunkDisRate": round(mu.shrunk_dismissal_rate, 4),
+                "confidence": mu.confidence,
+            }
+
+    # Latest 3 matches as sample fixtures
+    recent_matches = conn.execute(
+        "SELECT match_id, date, venue, team1, team2 FROM matches ORDER BY date DESC, match_id DESC LIMIT 3"
+    ).fetchall()
+    sample_matches = []
+    for mid, mdate, venue, t1, t2 in recent_matches:
+        squad = [
+            {"player": r[0], "team": r[1], "role": roles.get(r[0], "BAT")}
+            for r in conn.execute("SELECT player, team FROM match_players WHERE match_id = ?", (mid,))
+        ]
+        # Compute match-specific captain rankings (strictly pre-match)
+        match_picks = rank_captains(
+            conn,
+            [(s["player"], s["team"]) for s in squad],
+            venue=venue,
+            before_date=mdate,
+            cfg=app_cfg,
+        )
+        sample_matches.append({
+            "matchId": mid,
+            "date": mdate,
+            "venue": venue,
+            "team1": t1,
+            "team2": t2,
+            "squad": squad,
+            "captainRankings": [p.to_dict() for p in match_picks],
+        })
+
+    # Load backtest summary if present
+    bt_path = ROOT_DIR / app_cfg["paths"]["backtest_results"]
+    backtest_summary = {}
+    if bt_path.exists():
+        with open(bt_path, encoding="utf-8") as f:
+            backtest_summary = json.load(f)
+
+    bundle = {
+        "app": app_cfg["app_name"],
+        "rulesetVersion": scoring_cfg["ruleset_version"],
+        "playerCount": len(players_out),
+        "matchupCount": len(matchups_out),
+        "backtest": backtest_summary,
+        "sampleMatches": sample_matches,
+        "players": players_out,
+        "matchups": matchups_out,
+    }
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(bundle, f, separators=(",", ":"))
+    return {
+        "players": len(players_out),
+        "matchups": len(matchups_out),
+        "sample_matches": len(sample_matches),
+        "bytes": out_path.stat().st_size,
+    }
+
+
+def main() -> None:
+    cfg = load_app_config()
+    db_path = ROOT_DIR / cfg["paths"]["sqlite_db"]
+    out_path = ROOT_DIR / cfg["paths"]["extension_bundle"]
+    conn = sqlite3.connect(str(db_path))
+    stats = export_bundle(conn, out_path, cfg)
+    conn.close()
+    print(f"Exported bundle to {out_path}: {stats}")
+
+
+if __name__ == "__main__":
+    main()

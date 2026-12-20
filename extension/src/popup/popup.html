@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Umpire's Call</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 360px;
+      margin: 0;
+      padding: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    h1 { font-size: 16px; margin: 0 0 4px; color: #38bdf8; }
+    .sub { font-size: 11px; color: #94a3b8; margin-bottom: 10px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .match-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    .venue { font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
+    .pick-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-top: 1px solid #334155;
+      font-size: 12px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .conf-high { background: #065f46; color: #6ee7b7; }
+    .conf-medium { background: #78350f; color: #fcd34d; }
+    .conf-low { background: #7f1d1d; color: #fca5a5; }
+    .bt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
+    .bt-stat { background: #0f172a; padding: 6px; border-radius: 6px; }
+    .bt-val { font-size: 14px; font-weight: 700; color: #34d399; }
+  </style>
+</head>
+<body>
+  <h1>Umpire's Call</h1>
+  <div class="sub" id="meta">Loading offline bundle...</div>
+  <div class="card" id="match-card"></div>
+  <div class="card" id="backtest-card"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
