@@ -542,9 +542,9 @@
           <button class="brief-pill" id="speak-brief-btn">▶ Hear Grounded Captain's Brief</button>
         </div>
         <div class="orange-strip">
-          <div class="os-item"><strong>${btModel}</strong><span>Our Model</span></div>
-          <div class="os-item"><strong>${btSeason}</strong><span>Season Avg</span></div>
-          <div class="os-item"><strong>${insightReg}%</strong><span>Small-Sample Trap</span></div>
+          <div class="os-item" title="Mean #1 captain points across 367 IPL matches (2022–2026), strictly pre-match data (136.58 at 2x)"><strong>${btModel}</strong><span>Our Model</span></div>
+          <div class="os-item" title="Naive baseline: picking the player with the highest current-season average before each match"><strong>${btSeason}</strong><span>Season Avg</span></div>
+          <div class="os-item" title="92.6% of extreme <12-ball matchups (SR ≥180 or ≤80, n=515) regressed toward the batter's baseline later"><strong>${insightReg}%</strong><span>Trap Rate</span></div>
         </div>
         <div class="tabs">
           <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Picks</div>

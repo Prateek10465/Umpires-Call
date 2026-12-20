@@ -112,9 +112,9 @@
   if (bt && bt.strategies) {
     const s = bt.strategies;
     document.getElementById("backtest-band").innerHTML = `
-      <div class="os-item"><strong>${s.umpire_model.meanCaptainPoints}</strong><span>Our Model</span></div>
-      <div class="os-item"><strong>${s.season_avg.meanCaptainPoints}</strong><span>Season Avg</span></div>
-      <div class="os-item"><strong>${reg}%</strong><span>Small-Sample Trap</span></div>
+      <div class="os-item" title="Mean #1 captain points across 367 IPL matches (2022–2026), strictly pre-match data (136.58 at 2x)"><strong>${s.umpire_model.meanCaptainPoints}</strong><span>Our Model</span></div>
+      <div class="os-item" title="Naive baseline: highest pre-match current-season average"><strong>${s.season_avg.meanCaptainPoints}</strong><span>Season Avg</span></div>
+      <div class="os-item" title="92.6% of extreme <12-ball matchups (SR ≥180 or ≤80, n=515) regressed toward the batter's baseline later"><strong>${reg}%</strong><span>Trap Rate</span></div>
     `;
   }
 })();
