@@ -180,7 +180,7 @@
   document.head.appendChild(inlineStyle);
 
   function injectInlinePills() {
-    const nameEls = document.querySelectorAll(".player-name, a[href*='cricketers'], a[href*='profiles']");
+    const nameEls = document.querySelectorAll(".player-name, a[href*='cricketers'], a[href*='profiles'], a[href*='/players/']");
     nameEls.forEach((el) => {
       if (el.dataset.ucInjected) return;
       const matched = resolvePlayerName(el.textContent);
