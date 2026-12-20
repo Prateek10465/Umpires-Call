@@ -147,6 +147,23 @@
     `;
   }
 
+  const TEAM_ABBR = {
+    "Gujarat Titans": "GT",
+    "Royal Challengers Bengaluru": "RCB",
+    "Royal Challengers Bangalore": "RCB",
+    "Rajasthan Royals": "RR",
+    "Sunrisers Hyderabad": "SRH",
+    "Delhi Capitals": "DC",
+    "Kolkata Knight Riders": "KKR",
+    "Mumbai Indians": "MI",
+    "Chennai Super Kings": "CSK",
+    "Punjab Kings": "PBKS",
+    "Lucknow Super Giants": "LSG",
+  };
+  function teamAbbr(name) {
+    return TEAM_ABBR[name] || (name || "").split(" ").map((w) => w[0]).join("");
+  }
+
   function teamRingColor(team) {
     const t = (team || "").toLowerCase();
     if (t.includes("gujarat")) return "#1b2845";
@@ -618,7 +635,7 @@
         <div class="brand"><span class="logo-dot"></span>UMPIRE'S CALL</div>
         <div class="hdr-right">
           <select class="match-sel" id="match-sel">
-            ${allMatches.map((m, i) => `<option value="${i}" ${i === matchIdx ? "selected" : ""}>${m.date.slice(5)} · ${m.team1.split(" ").map(w=>w[0]).join("")} v ${m.team2.split(" ").map(w=>w[0]).join("")}</option>`).join("")}
+            ${allMatches.map((m, i) => `<option value="${i}" ${i === matchIdx ? "selected" : ""}>${m.date.slice(5)} · ${teamAbbr(m.team1)} v ${teamAbbr(m.team2)}</option>`).join("")}
           </select>
           <button class="min-btn" id="toggle-btn" title="${collapsed ? "Expand" : "Minimize"}">${collapsed ? "+" : "–"}</button>
         </div>

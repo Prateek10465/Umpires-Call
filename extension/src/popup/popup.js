@@ -55,10 +55,27 @@
     `;
   }
 
+  const TEAM_ABBR = {
+    "Gujarat Titans": "GT",
+    "Royal Challengers Bengaluru": "RCB",
+    "Royal Challengers Bangalore": "RCB",
+    "Rajasthan Royals": "RR",
+    "Sunrisers Hyderabad": "SRH",
+    "Delhi Capitals": "DC",
+    "Kolkata Knight Riders": "KKR",
+    "Mumbai Indians": "MI",
+    "Chennai Super Kings": "CSK",
+    "Punjab Kings": "PBKS",
+    "Lucknow Super Giants": "LSG",
+  };
+  function teamAbbr(name) {
+    return TEAM_ABBR[name] || (name || "").split(" ").map((w) => w[0]).join("");
+  }
+
   const matches = bundle.sampleMatches || [];
   const matchSel = document.getElementById("match-sel");
   matchSel.innerHTML = matches.map((m, i) =>
-    `<option value="${i}">${m.date.slice(5)} · ${m.team1.split(" ").map(w=>w[0]).join("")} v ${m.team2.split(" ").map(w=>w[0]).join("")}</option>`
+    `<option value="${i}">${m.date.slice(5)} · ${teamAbbr(m.team1)} v ${teamAbbr(m.team2)}</option>`
   ).join("");
 
   function renderMatch(idx) {
