@@ -1,4 +1,4 @@
-/* Umpire's Call Content Script — Inline Player Badges + Floating Hawk-Eye Popover + Dock */
+/* Umpire's Call Content Script — Obsidian & Champagne Gold Edition */
 (async () => {
   const HOST_ID = "umpires-call-shadow-host";
   if (document.getElementById(HOST_ID)) return;
@@ -32,7 +32,7 @@
     return out.sort((a, b) => b.balls - a.balls).slice(0, limit);
   }
 
-  // 1. Inject inline projection pills directly into player rows on the page
+  // 1. Inline Obsidian & Champagne Pills
   const inlineStyle = document.createElement("style");
   inlineStyle.textContent = `
     .uc-inline-pill {
@@ -51,16 +51,36 @@
       cursor: pointer;
       transition: transform 0.12s ease;
     }
-    .uc-inline-pill:hover { transform: scale(1.05); }
-    .uc-pill-c { background: linear-gradient(135deg, #f5b700, #d97706); color: #111827; box-shadow: 0 2px 6px rgba(245,183,0,0.35); }
-    .uc-pill-vc { background: linear-gradient(135deg, #e5e7eb, #9ca3af); color: #111827; }
-    .uc-pill-high { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .uc-pill-medium { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-    .uc-pill-low { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .uc-conf-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-    .uc-dot-high { background: #10b981; }
-    .uc-dot-medium { background: #f59e0b; }
-    .uc-dot-low { background: #ef4444; }
+    .uc-inline-pill:hover { transform: scale(1.04); }
+    .uc-pill-c {
+      background: linear-gradient(135deg, #f3d799 0%, #c99e48 100%);
+      color: #0c0d10;
+      box-shadow: 0 2px 10px rgba(229, 193, 120, 0.28);
+    }
+    .uc-pill-vc {
+      background: linear-gradient(135deg, #e5e7eb 0%, #a1a8b8 100%);
+      color: #0c0d10;
+    }
+    .uc-pill-high {
+      background: rgba(52, 211, 153, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(134, 239, 172, 0.24);
+    }
+    .uc-pill-medium {
+      background: rgba(251, 191, 36, 0.11);
+      color: #fcd34d;
+      border: 1px solid rgba(252, 211, 77, 0.24);
+    }
+    .uc-pill-low {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(252, 165, 165, 0.24);
+    }
+    .uc-conf-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+    .uc-dot-high { background: #6ee7b7; }
+    .uc-dot-medium { background: #fbbf24; }
+    .uc-dot-low { background: #f87171; }
+    .uc-pill-c .uc-conf-dot, .uc-pill-vc .uc-conf-dot { background: #0c0d10; }
   `;
   document.head.appendChild(inlineStyle);
 
@@ -95,7 +115,7 @@
   const observer = new MutationObserver(() => injectInlinePills());
   observer.observe(document.body, { childList: true, subtree: true });
 
-  // 2. Closed Shadow DOM for Floating Hawk-Eye Popover + Bottom-Right Co-Pilot Dock
+  // 2. Closed Shadow DOM — Obsidian & Champagne Gold Popover + Dock
   const host = document.createElement("div");
   host.id = HOST_ID;
   host.style.position = "fixed";
@@ -110,15 +130,15 @@
     * { box-sizing: border-box; }
     .popover {
       position: fixed;
-      width: 310px;
-      background: rgba(11, 19, 16, 0.97);
-      backdrop-filter: blur(10px);
-      color: #ecfdf5;
-      border: 1px solid #26483a;
-      border-top: 3px solid #f5b700;
-      border-radius: 10px;
-      padding: 11px 13px;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+      width: 316px;
+      background: rgba(14, 15, 20, 0.96);
+      backdrop-filter: blur(14px);
+      color: #f5f3ee;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 2px solid #e5c178;
+      border-radius: 12px;
+      padding: 13px 14px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
       font-family: "Inter", system-ui, sans-serif;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
@@ -129,35 +149,41 @@
     }
     .popover.visible { opacity: 1; transform: translateY(0); }
     .pop-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
-    .pop-name { font-size: 14px; font-weight: 800; color: #fff; }
-    .pop-meta { font-size: 10px; color: #9ca3af; margin-top: 1px; }
+    .pop-name { font-size: 14px; font-weight: 800; color: #f5f3ee; letter-spacing: -0.2px; }
+    .pop-meta { font-size: 10px; color: #8e95a5; margin-top: 2px; }
     .pop-pts { text-align: right; }
-    .pop-big { font-size: 18px; font-weight: 800; color: #f5b700; line-height: 1; }
-    .pop-range { font-size: 10px; color: #a7f3d0; margin-top: 2px; }
-    .bar-wrap { position: relative; height: 6px; background: #162921; border-radius: 4px; margin: 7px 0 8px; }
-    .bar-range { position: absolute; height: 100%; background: linear-gradient(90deg, #059669, #34d399); opacity: 0.65; border-radius: 4px; }
-    .bar-point { position: absolute; width: 7px; height: 10px; top: -2px; background: #f5b700; border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 6px #f5b700; }
-    .drv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 10px; color: #d1fae5; padding: 6px 8px; background: #11201a; border-radius: 6px; }
-    .mu-mini { margin-top: 7px; border-top: 1px solid #1a3329; padding-top: 6px; font-size: 10px; }
-    .mu-line { display: flex; justify-content: space-between; padding: 2px 0; color: #d1d5db; }
-    .badge {
-      padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase;
+    .pop-big { font-size: 19px; font-weight: 800; color: #e5c178; line-height: 1; }
+    .pop-range { font-size: 10px; color: #8e95a5; margin-top: 3px; }
+    .bar-wrap { position: relative; height: 5px; background: rgba(255,255,255,0.08); border-radius: 4px; margin: 8px 0 9px; }
+    .bar-range { position: absolute; height: 100%; background: linear-gradient(90deg, rgba(229,193,120,0.35), rgba(229,193,120,0.7)); border-radius: 4px; }
+    .bar-point { position: absolute; width: 6px; height: 9px; top: -2px; background: #f5f3ee; border-radius: 2px; transform: translateX(-50%); box-shadow: 0 0 8px rgba(229,193,120,0.8); }
+    .drv-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+      font-size: 10.5px; color: #d4d8e1; padding: 7px 9px;
+      background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.05); border-radius: 7px;
     }
-    .high { background: #064e3b; color: #6ee7b7; }
-    .medium { background: #78350f; color: #fde68a; }
-    .low { background: #7f1d1d; color: #fecaca; }
+    .mu-mini { margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); padding-top: 7px; font-size: 10.5px; }
+    .mu-line { display: flex; justify-content: space-between; padding: 2.5px 0; color: #d4d8e1; }
+    .badge {
+      padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .high { background: rgba(52, 211, 153, 0.14); color: #86efac; border: 1px solid rgba(134,239,172,0.2); }
+    .medium { background: rgba(251, 191, 36, 0.12); color: #fcd34d; border: 1px solid rgba(252,211,77,0.2); }
+    .low { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border: 1px solid rgba(252,165,165,0.2); }
 
     /* Bottom-right Dock */
     .dock {
       position: fixed;
-      bottom: 16px;
-      right: 16px;
-      width: 356px;
-      background: #0b1310;
-      color: #ecfdf5;
-      border: 1px solid #224234;
+      bottom: 18px;
+      right: 18px;
+      width: 364px;
+      background: rgba(14, 15, 20, 0.96);
+      backdrop-filter: blur(14px);
+      color: #f5f3ee;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
       overflow: hidden;
       font-family: "Inter", system-ui, sans-serif;
       font-size: 12px;
@@ -166,40 +192,43 @@
     }
     .hdr {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 9px 13px;
-      background: linear-gradient(90deg, #10211a 0%, #162c23 100%);
-      border-bottom: 1px solid #1f3b2f;
+      padding: 10px 14px;
+      background: linear-gradient(90deg, #151720 0%, #1c1f2b 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; color: #f5f3ee; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #e5c178; box-shadow: 0 0 8px rgba(229,193,120,0.7); }
     .proof-chip {
-      font-size: 10px; font-weight: 700; color: #6ee7b7;
-      background: #064e3b; padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; color: #e5c178;
+      background: rgba(229, 193, 120, 0.12); border: 1px solid rgba(229, 193, 120, 0.25);
+      padding: 2px 7px; border-radius: 999px;
     }
     .btn {
-      background: #182e25; color: #a7f3d0; border: 1px solid #26483a;
-      border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 11px; font-weight: 600;
+      background: rgba(255,255,255,0.06); color: #d4d8e1; border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 6px; padding: 3px 9px; cursor: pointer; font-size: 11px; font-weight: 600;
     }
-    .tabs { display: flex; border-bottom: 1px solid #182c23; background: #0e1915; }
+    .btn:hover { border-color: #e5c178; color: #e5c178; }
+    .tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.07); background: #101218; }
     .tab {
-      flex: 1; text-align: center; padding: 6px 0; font-size: 11px; font-weight: 600;
-      color: #6ee7b7; opacity: 0.55; cursor: pointer; border-bottom: 2px solid transparent;
+      flex: 1; text-align: center; padding: 7px 0; font-size: 11px; font-weight: 600;
+      color: #8e95a5; cursor: pointer; border-bottom: 2px solid transparent;
     }
-    .tab.active { opacity: 1; border-bottom-color: #f5b700; color: #fef3c7; }
-    .body { padding: 9px 13px 11px; max-height: 310px; overflow-y: auto; }
-    .pick { padding: 6px 0; border-bottom: 1px solid #15261f; }
+    .tab.active { color: #e5c178; border-bottom-color: #e5c178; }
+    .body { padding: 10px 14px 12px; max-height: 315px; overflow-y: auto; }
+    .pick { padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
     .pick:last-child { border-bottom: none; }
     .pick-top { display: flex; justify-content: space-between; align-items: center; }
     .rank-tag {
-      display: inline-block; min-width: 22px; text-align: center; padding: 1px 5px;
+      display: inline-block; min-width: 24px; text-align: center; padding: 1.5px 5px;
       border-radius: 4px; font-size: 10px; font-weight: 800; margin-right: 6px;
     }
-    .tag-c { background: #f5b700; color: #111827; }
-    .tag-vc { background: #d1d5db; color: #111827; }
-    .tag-other { background: #182e25; color: #a7f3d0; }
+    .tag-c { background: linear-gradient(135deg, #f3d799, #c99e48); color: #0c0d10; }
+    .tag-vc { background: linear-gradient(135deg, #e5e7eb, #a1a8b8); color: #0c0d10; }
+    .tag-other { background: rgba(255,255,255,0.08); color: #d4d8e1; }
     .why-box {
-      line-height: 1.45; font-size: 11.5px; color: #d1fae5;
-      background: #11201a; padding: 9px; border-radius: 6px; border: 1px solid #224234;
+      line-height: 1.5; font-size: 11.5px; color: #d4d8e1;
+      background: rgba(255,255,255,0.035); padding: 10px; border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.08); border-left: 2px solid #e5c178;
     }
   `;
   shadow.appendChild(style);
@@ -246,26 +275,25 @@
         <div class="bar-point" style="left:${ptPct}%"></div>
       </div>
       <div class="drv-row">
-        ${pk.drivers.map(d => `<div>${d.label}: <strong>${d.value}</strong></div>`).join("")}
+        ${pk.drivers.map(d => `<div>${d.label}: <strong style="color:#f5f3ee">${d.value}</strong></div>`).join("")}
       </div>
       <div class="mu-mini">
-        <div style="color:#9ca3af;margin-bottom:3px;font-weight:600">Shrunk Matchups vs Squad</div>
+        <div style="color:#8e95a5;margin-bottom:3px;font-weight:600">Shrunk Matchups vs Squad</div>
         ${mus.length ? mus.map(m => `
           <div class="mu-line">
             <span>${m.opponent} (${m.balls}b, ${m.dismissals}w)</span>
-            <span><strong>SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
+            <span><strong style="color:#e5c178">SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
           </div>
         `).join("") : `<div style="color:#6b7280">Not enough H2H balls in this match.</div>`}
       </div>
     `;
 
-    // Position near hovered row without clipping viewport
-    const popW = 310;
+    const popW = 316;
     let left = rect.right + 12;
     if (left + popW > window.innerWidth - 12) {
       left = Math.max(12, rect.left - popW - 12);
     }
-    const top = Math.min(window.innerHeight - 230, Math.max(12, rect.top - 10));
+    const top = Math.min(window.innerHeight - 235, Math.max(12, rect.top - 10));
     popover.style.left = `${left}px`;
     popover.style.top = `${top}px`;
     popover.classList.add("visible");
@@ -281,22 +309,22 @@
     const target = rankings.find(r => r.playerId === playerId) || rankings[2];
     if (!target) return `<div class="why-box">Hover any player to compare against #1 ${top.playerId}.</div>`;
     if (target.playerId === top.playerId) {
-      return `<div class="why-box"><strong>${top.playerId}</strong> is our <strong>#1 Captain (2x)</strong> at <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}].</div>`;
+      return `<div class="why-box"><strong style="color:#e5c178">${top.playerId}</strong> is our <strong>#1 Captain (2x)</strong> at <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}].</div>`;
     }
     const gap = (top.expectedPoints - target.expectedPoints).toFixed(1);
     const tDrv = Object.fromEntries(top.drivers.map(d => [d.label, d.value]));
     const mDrv = Object.fromEntries(target.drivers.map(d => [d.label, d.value]));
     const diffs = Object.keys(tDrv)
       .filter(k => Math.abs((tDrv[k] || 0) - (mDrv[k] || 0)) >= 1.0)
-      .map(k => `${k}: <strong>${tDrv[k]}</strong> vs ${mDrv[k]}`);
+      .map(k => `${k}: <strong style="color:#f5f3ee">${tDrv[k]}</strong> vs ${mDrv[k]}`);
     return `
       <div class="why-box">
-        <div><strong>Why ${top.playerId} over ${target.playerId}?</strong></div>
+        <div><strong style="color:#e5c178">Why ${top.playerId} over ${target.playerId}?</strong></div>
         <div style="margin-top:4px">
           ${target.playerId} ranks <strong>#${target.rank}</strong> (${target.expectedPoints} pts),
           <strong>${gap} pts</strong> behind #1 ${top.playerId} (${top.expectedPoints} pts).
         </div>
-        <div style="margin-top:5px;color:#a7f3d0;font-size:10.5px">
+        <div style="margin-top:6px;color:#8e95a5;font-size:10.5px">
           ${diffs.length ? diffs.join(" · ") : "Slightly lower composite score"}
         </div>
       </div>
@@ -317,9 +345,9 @@
           <div class="pick">
             <div class="pick-top">
               <span>${tag}<strong>${pk.playerId}</strong> <span class="badge ${pk.confidence}">${pk.confidence}</span></span>
-              <span><strong>${pk.expectedPoints}</strong> <span style="color:#9ca3af;font-size:10.5px">[${pk.low}–${pk.high}]</span></span>
+              <span><strong style="color:#e5c178">${pk.expectedPoints}</strong> <span style="color:#8e95a5;font-size:10.5px">[${pk.low}–${pk.high}]</span></span>
             </div>
-            <div class="bar-wrap" style="margin:4px 0 0;height:4px">
+            <div class="bar-wrap" style="margin:5px 0 0;height:4px">
               <div class="bar-range" style="left:${leftPct}%;width:${widthPct}%"></div>
               <div class="bar-point" style="left:${ptPct}%;height:8px"></div>
             </div>
@@ -330,13 +358,13 @@
       const targetId = selectedPlayer || (top5[0] && top5[0].playerId);
       const mus = targetId ? findMatchups(targetId, 5) : [];
       tabContent = `
-        <div style="font-size:11px;color:#9ca3af;margin-bottom:4px">Shrunk H2H for <strong style="color:#fff">${targetId}</strong></div>
+        <div style="font-size:11px;color:#8e95a5;margin-bottom:5px">Shrunk H2H for <strong style="color:#f5f3ee">${targetId}</strong></div>
         ${mus.length ? mus.map(m => `
           <div class="pick" style="display:flex;justify-content:space-between;font-size:11px">
-            <span><strong>${m.opponent}</strong> <span style="color:#9ca3af">(${m.balls}b, ${m.dismissals}w)</span></span>
-            <span><strong>SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
+            <span><strong>${m.opponent}</strong> <span style="color:#8e95a5">(${m.balls}b, ${m.dismissals}w)</span></span>
+            <span><strong style="color:#e5c178">SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
           </div>
-        `).join("") : `<div style="color:#9ca3af">Not enough H2H balls in this squad.</div>`}
+        `).join("") : `<div style="color:#8e95a5">Not enough H2H balls in this squad.</div>`}
       `;
     } else {
       tabContent = renderWhyNot(selectedPlayer);
@@ -371,7 +399,6 @@
 
   renderDock();
 
-  // Hover listener for floating cursor-anchored Hawk-Eye popover
   let activeHover = null;
   document.addEventListener("mouseover", (e) => {
     const el = e.target;
