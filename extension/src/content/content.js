@@ -130,16 +130,25 @@
 
   renderDefault(null);
 
-  // Detect player names on page hover
+  // Detect player names on page hover (check target and parent row)
   const playerNames = Object.keys(bundle.players);
+  let lastMatched = null;
   document.addEventListener("mouseover", (e) => {
-    const target = e.target;
-    if (!target || !target.textContent) return;
-    const txt = target.textContent.trim();
-    if (txt.length > 40) return;
-    const matched = playerNames.find((name) => txt === name || txt.includes(name));
-    if (matched) {
-      renderDefault(matched);
+    const el = e.target;
+    if (!el) return;
+    const candidates = [el.textContent, el.parentElement && el.parentElement.textContent];
+    for (const raw of candidates) {
+      if (!raw) continue;
+      const txt = raw.trim();
+      if (txt.length === 0 || txt.length > 60) continue;
+      const matched = playerNames.find((name) => txt === name || txt.includes(name));
+      if (matched) {
+        if (matched !== lastMatched) {
+          lastMatched = matched;
+          renderDefault(matched);
+        }
+        return;
+      }
     }
   });
 })();

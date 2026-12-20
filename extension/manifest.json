@@ -7,6 +7,8 @@
   "host_permissions": [
     "*://*.espncricinfo.com/*",
     "*://*.cricbuzz.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
     "file:///*"
   ],
   "action": {
@@ -18,7 +20,9 @@
       "matches": [
         "*://*.espncricinfo.com/*",
         "*://*.cricbuzz.com/*",
-        "file:///*fantasy-page.html*"
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "file:///*"
       ],
       "js": ["src/content/content.js"],
       "run_at": "document_idle"
