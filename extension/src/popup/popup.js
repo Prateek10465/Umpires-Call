@@ -3,48 +3,57 @@
   const res = await fetch(url);
   const bundle = await res.json();
 
-  document.getElementById("meta").textContent =
-    `${bundle.playerCount} active players · ${bundle.matchupCount} matchups · Ruleset ${bundle.rulesetVersion}`;
+  function initials(name) {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  document.getElementById("meta").textContent = `${bundle.playerCount} players · ${bundle.matchupCount} H2H`;
 
   const m = bundle.sampleMatches && bundle.sampleMatches[0];
-  const matchCard = document.getElementById("match-card");
   if (m) {
-    const top5 = m.captainRankings.slice(0, 5);
-    matchCard.innerHTML = `
-      <div class="match-title">${m.team1} vs ${m.team2}</div>
-      <div class="venue">${m.date} · ${m.venue}</div>
-      ${top5.map((p, idx) => `
-        <div class="pick-row">
-          <div>
-            <strong>#${idx + 1} ${p.playerId}</strong>
-            <div style="font-size:10px;color:#7a8086">${p.team} · [${p.low}–${p.high} pts]</div>
+    document.getElementById("match-date").textContent = m.date;
+    const ranks = m.captainRankings;
+    const c1 = ranks[0];
+    const c2 = ranks[1];
+
+    document.getElementById("hero-sec").innerHTML = `
+      <div class="hero-title">Captaincy Explained</div>
+      <div class="hero-sub">${m.team1} vs ${m.team2}</div>
+      ${c1 && c2 ? `
+        <div class="pair">
+          <div class="av-wrap">
+            <div class="av av-c">${initials(c1.playerId)}<span class="av-tag">2x C</span></div>
+            <div class="av-name">${c1.playerId}</div>
+            <div class="av-pts">${c1.expectedPoints} pts [${c1.low}–${c1.high}]</div>
           </div>
-          <div style="text-align:right">
-            <strong style="color:#f4932a">${p.expectedPoints} pts</strong>
-            <div><span class="badge conf-${p.confidence}">${p.confidence}</span></div>
+          <div class="av-wrap">
+            <div class="av av-vc">${initials(c2.playerId)}<span class="av-tag">1.5x VC</span></div>
+            <div class="av-name">${c2.playerId}</div>
+            <div class="av-pts">${c2.expectedPoints} pts [${c2.low}–${c2.high}]</div>
           </div>
         </div>
-      `).join("")}
+      ` : ""}
     `;
+
+    document.getElementById("list-sec").innerHTML = ranks.slice(2, 6).map((p, idx) => `
+      <div class="pick-row">
+        <span><strong>#${idx + 3} ${p.playerId}</strong> <span class="badge conf-${p.confidence}">${p.confidence}</span></span>
+        <span><strong style="color:#f4932a">${p.expectedPoints} pts</strong> <span style="color:#7a8086">[${p.low}–${p.high}]</span></span>
+      </div>
+    `).join("");
   }
 
   const bt = bundle.backtest;
-  const btCard = document.getElementById("backtest-card");
   if (bt && bt.strategies) {
     const s = bt.strategies;
-    btCard.innerHTML = `
-      <div class="match-title">Leakage-Free Backtest (${bt.matches_evaluated} matches, 2022–2026)</div>
-      <div class="bt-grid">
-        <div class="bt-stat">
-          <div>Umpire's Call</div>
-          <div class="bt-val">${s.umpire_model.meanCaptainPoints} pts</div>
-          <div style="color:#7a8086">Top-3 Hit: ${s.umpire_model.top3HitRatePct}%</div>
-        </div>
-        <div class="bt-stat">
-          <div>Season Avg Baseline</div>
-          <div class="bt-val" style="color:#6faae2">${s.season_avg.meanCaptainPoints} pts</div>
-          <div style="color:#7a8086">Random: ${s.random.meanCaptainPoints} pts</div>
-        </div>
+    document.getElementById("backtest-band").innerHTML = `
+      <div class="band-title">Leakage-Free Backtest (${bt.matches_evaluated} Matches)</div>
+      <div class="band-kpis">
+        <div class="bkpi"><strong>${s.umpire_model.meanCaptainPoints}</strong><span>Umpire's Call</span></div>
+        <div class="bkpi"><strong>${s.season_avg.meanCaptainPoints}</strong><span>Season Avg</span></div>
+        <div class="bkpi"><strong>${s.random.meanCaptainPoints}</strong><span>Random</span></div>
       </div>
     `;
   }

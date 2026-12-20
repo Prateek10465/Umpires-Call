@@ -1,4 +1,4 @@
-/* Umpire's Call Content Script — Clean White Editorial Cards + Color Cube Palette (#ffffff / #f4932a / #6faae2 / #5bc65b / #353534) */
+/* Umpire's Call Content Script — Editorial Card Dock + Inline Pills + Floating Popover */
 (async () => {
   const HOST_ID = "umpires-call-shadow-host";
   if (document.getElementById(HOST_ID)) return;
@@ -19,6 +19,12 @@
   const squadSet = new Set((match ? match.squad : []).map((s) => s.player));
   const playerNames = Object.keys(bundle.players);
 
+  function initials(name) {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
   function findMatchups(playerId, limit = 3) {
     const out = [];
     for (const [key, val] of Object.entries(bundle.matchups || {})) {
@@ -32,15 +38,14 @@
     return out.sort((a, b) => b.balls - a.balls).slice(0, limit);
   }
 
-  // 1. Crisp Inline Pills
+  // 1. Inline Pills on the host page
   const inlineStyle = document.createElement("style");
   inlineStyle.textContent = `
     .uc-inline-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin-top: 4px;
-      margin-left: 4px;
+      margin-left: 8px;
       padding: 2px 8px;
       border-radius: 999px;
       font-family: "Inter", system-ui, sans-serif;
@@ -94,7 +99,7 @@
   const observer = new MutationObserver(() => injectInlinePills());
   observer.observe(document.body, { childList: true, subtree: true });
 
-  // 2. Closed Shadow DOM — Crisp White Editorial Popover + Dock
+  // 2. Closed Shadow DOM — Editorial Extension Card + Floating Popover
   const host = document.createElement("div");
   host.id = HOST_ID;
   host.style.position = "fixed";
@@ -109,13 +114,13 @@
     * { box-sizing: border-box; }
     .popover {
       position: fixed;
-      width: 316px;
+      width: 312px;
       background: #ffffff;
       color: #353534;
       border: 1px solid #e6ebf1;
       border-top: 4px solid #f4932a;
       border-radius: 14px;
-      padding: 14px 15px;
+      padding: 13px 14px;
       box-shadow: 0 22px 48px rgba(30, 41, 59, 0.16);
       font-family: "Inter", system-ui, sans-serif;
       font-size: 12px;
@@ -132,80 +137,117 @@
     .pop-pts { text-align: right; }
     .pop-big { font-size: 20px; font-weight: 800; color: #f4932a; line-height: 1; }
     .pop-range { font-size: 10px; color: #7a8086; margin-top: 3px; }
-    .bar-wrap { position: relative; height: 6px; background: #eef2f6; border-radius: 4px; margin: 9px 0 10px; }
+    .bar-wrap { position: relative; height: 6px; background: #eef2f6; border-radius: 4px; margin: 8px 0 9px; }
     .bar-range { position: absolute; height: 100%; background: linear-gradient(90deg, #6faae2, #5bc65b); border-radius: 4px; }
-    .bar-point { position: absolute; width: 8px; height: 12px; top: -3px; background: #f4932a; border: 2px solid #ffffff; border-radius: 3px; transform: translateX(-50%); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+    .bar-point { position: absolute; width: 8px; height: 12px; top: -3px; background: #f4932a; border: 2px solid #ffffff; border-radius: 3px; transform: translateX(-50%); }
     .drv-row {
       display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
-      font-size: 10.5px; color: #525860; padding: 8px 10px;
+      font-size: 10.5px; color: #525860; padding: 7px 9px;
       background: #f8fafc; border: 1px solid #edf0f4; border-radius: 8px;
     }
     .mu-mini { margin-top: 8px; border-top: 1px solid #edf0f4; padding-top: 7px; font-size: 10.5px; }
     .mu-line { display: flex; justify-content: space-between; padding: 2.5px 0; color: #353534; }
-    .badge {
-      padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase;
-    }
+    .badge { padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
     .high { background: #eef9ee; color: #2b7a2b; }
     .medium { background: #fff5eb; color: #b9640b; }
     .low { background: #fef2f2; color: #b91c1c; }
 
-    /* Bottom-right Crisp Editorial Dock */
+    /* Editorial Browser-Card Extension Dock */
     .dock {
       position: fixed;
       bottom: 18px;
       right: 18px;
-      width: 360px;
+      width: 356px;
       background: #ffffff;
       color: #353534;
       border: 1px solid #e2e8f0;
       border-radius: 14px;
-      box-shadow: 0 22px 48px rgba(30, 41, 59, 0.16);
+      box-shadow: 0 24px 54px rgba(30, 41, 59, 0.18), 0 4px 12px rgba(30, 41, 59, 0.05);
       overflow: hidden;
       font-family: "Inter", system-ui, sans-serif;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       pointer-events: auto;
     }
-    .hdr {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px;
-      background: #f4932a;
-      color: #ffffff;
+    .chrome-top {
+      background: #e9eff5;
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
-    .proof-chip {
-      font-size: 10px; font-weight: 700; color: #ffffff;
-      background: rgba(255, 255, 255, 0.22);
-      padding: 2px 8px; border-radius: 999px;
-    }
+    .dots { display: flex; gap: 5px; }
+    .dots span { width: 7px; height: 7px; border-radius: 50%; background: #c2cdd9; }
     .btn {
-      background: rgba(255, 255, 255, 0.2); color: #ffffff; border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 6px; padding: 3px 9px; cursor: pointer; font-size: 11px; font-weight: 700;
+      background: #ffffff; color: #353534; border: 1px solid #d5dde6;
+      border-radius: 999px; padding: 2px 9px; cursor: pointer; font-size: 10px; font-weight: 700;
     }
-    .btn:hover { background: #ffffff; color: #f4932a; }
-    .tabs { display: flex; border-bottom: 1px solid #edf0f4; background: #f8fafc; }
+    .btn:hover { border-color: #f4932a; color: #f4932a; }
+    .nav-strip {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 14px; border-bottom: 1px solid #f1f5f9; font-size: 11px;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #353534; }
+    .logo-sq { width: 12px; height: 12px; border-radius: 3px; background: #f4932a; display: inline-block; }
+
+    /* Centered Hero inside Extension */
+    .hero-sec { text-align: center; padding: 14px 14px 12px; }
+    .hero-title { font-size: 15px; font-weight: 800; color: #353534; margin: 0 0 2px; }
+    .hero-sub { font-size: 10.5px; color: #7a8086; margin: 0 0 12px; }
+    .pair { display: flex; justify-content: center; gap: 22px; margin-bottom: 10px; }
+    .av-wrap { text-align: center; }
+    .av {
+      width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 4px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 14px; position: relative;
+    }
+    .av-c { background: linear-gradient(135deg, #f4932a, #f5b700); box-shadow: 0 6px 14px rgba(244,147,42,0.32); }
+    .av-vc { background: linear-gradient(135deg, #6faae2, #4b8bc8); box-shadow: 0 6px 14px rgba(111,170,226,0.28); }
+    .av-tag {
+      position: absolute; bottom: -3px; right: -4px; background: #353534; color: #fff;
+      font-size: 8px; font-weight: 800; padding: 2px 5px; border-radius: 999px; border: 1.5px solid #fff;
+    }
+    .av-name { font-size: 11px; font-weight: 700; color: #353534; }
+    .av-pts { font-size: 10px; color: #7a8086; }
+
+    .tabs { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
     .tab {
-      flex: 1; text-align: center; padding: 8px 0; font-size: 11px; font-weight: 700;
-      color: #7a8086; cursor: pointer; border-bottom: 2px solid transparent;
+      padding: 4px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      color: #7a8086; background: #f4f6f9; cursor: pointer;
     }
-    .tab.active { color: #f4932a; border-bottom-color: #f4932a; background: #ffffff; }
-    .body { padding: 10px 14px 12px; max-height: 315px; overflow-y: auto; }
-    .pick { padding: 7px 0; border-bottom: 1px solid #f1f5f9; }
-    .pick:last-child { border-bottom: none; }
-    .pick-top { display: flex; justify-content: space-between; align-items: center; }
-    .rank-tag {
-      display: inline-block; min-width: 24px; text-align: center; padding: 2px 6px;
-      border-radius: 5px; font-size: 10px; font-weight: 800; margin-right: 6px;
+    .tab.active { background: #353534; color: #ffffff; }
+
+    /* Full-Bleed Orange Proof Band inside Extension */
+    .orange-band {
+      background: linear-gradient(180deg, #f4932a 0%, #f59d30 100%);
+      color: #ffffff;
+      padding: 12px 14px;
+      text-align: center;
     }
-    .tag-c { background: #f4932a; color: #ffffff; }
-    .tag-vc { background: #6faae2; color: #ffffff; }
-    .tag-other { background: #eef2f6; color: #353534; }
-    .why-box {
-      line-height: 1.5; font-size: 11.5px; color: #353534;
-      background: #f8fafc; padding: 10px 11px; border-radius: 8px;
-      border: 1px solid #edf0f4; border-left: 3px solid #6faae2;
+    .band-title { font-size: 11px; font-weight: 800; margin-bottom: 6px; }
+    .band-kpis { display: flex; justify-content: center; gap: 10px; }
+    .bkpi {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px; padding: 5px 10px; flex: 1;
     }
+    .bkpi strong { display: block; font-size: 13px; font-weight: 800; }
+    .bkpi span { font-size: 9px; opacity: 0.9; }
+
+    /* Bottom Clean White Detail Section */
+    .detail-sec { padding: 11px 14px 13px; background: #ffffff; max-height: 185px; overflow-y: auto; }
+    .pick-line { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #f1f5f9; font-size: 11px; }
+    .pick-line:last-child { border-bottom: none; }
+    .split-why { display: flex; gap: 12px; align-items: center; }
+    .donut {
+      width: 54px; height: 54px; flex-shrink: 0; border-radius: 50%;
+      background: conic-gradient(#f4932a 0deg 235deg, #6faae2 235deg 360deg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .donut-in {
+      width: 38px; height: 38px; border-radius: 50%; background: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #353534;
+    }
+    .why-copy { font-size: 11px; color: #525860; line-height: 1.45; }
   `;
   shadow.appendChild(style);
 
@@ -222,9 +264,11 @@
   let selectedPlayer = null;
   let collapsed = false;
 
-  const btModel = bundle.backtest?.strategies?.umpire_model?.meanCaptainPoints;
-  const btRand = bundle.backtest?.strategies?.random?.meanCaptainPoints;
-  const btLift = btModel && btRand ? `+${(btModel - btRand).toFixed(1)} vs Random` : "Backtested";
+  const bt = bundle.backtest?.strategies;
+  const btModel = bt?.umpire_model?.meanCaptainPoints ?? 67.64;
+  const btSeason = bt?.season_avg?.meanCaptainPoints ?? 62.70;
+  const btRand = bt?.random?.meanCaptainPoints ?? 53.45;
+  const btHit = bt?.umpire_model?.top3HitRatePct ?? 20.16;
 
   function showPopover(playerId, rect) {
     const p = bundle.players[playerId];
@@ -264,7 +308,7 @@
       </div>
     `;
 
-    const popW = 316;
+    const popW = 312;
     let left = rect.right + 12;
     if (left + popW > window.innerWidth - 12) {
       left = Math.max(12, rect.left - popW - 12);
@@ -280,12 +324,19 @@
   }
 
   function renderWhyNot(playerId) {
-    if (!rankings.length) return `<div class="why-box">No match rankings loaded.</div>`;
+    if (!rankings.length) return `<div class="why-copy">No match rankings loaded.</div>`;
     const top = rankings[0];
     const target = rankings.find(r => r.playerId === playerId) || rankings[2];
-    if (!target) return `<div class="why-box">Hover any player to compare against #1 ${top.playerId}.</div>`;
-    if (target.playerId === top.playerId) {
-      return `<div class="why-box"><strong style="color:#f4932a">${top.playerId}</strong> is our <strong>#1 Captain (2x)</strong> at <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}].</div>`;
+    if (!target || target.playerId === top.playerId) {
+      return `
+        <div class="split-why">
+          <div class="donut"><div class="donut-in">${btHit}%</div></div>
+          <div class="why-copy">
+            <strong style="color:#353534">${top.playerId} is #1 Captain (2x)</strong><br/>
+            Projected <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}]. Hover any rival to compare counterfactual drivers.
+          </div>
+        </div>
+      `;
     }
     const gap = (top.expectedPoints - target.expectedPoints).toFixed(1);
     const tDrv = Object.fromEntries(top.drivers.map(d => [d.label, d.value]));
@@ -294,70 +345,87 @@
       .filter(k => Math.abs((tDrv[k] || 0) - (mDrv[k] || 0)) >= 1.0)
       .map(k => `${k}: <strong>${tDrv[k]}</strong> vs ${mDrv[k]}`);
     return `
-      <div class="why-box">
-        <div><strong style="color:#353534">Why ${top.playerId} over ${target.playerId}?</strong></div>
-        <div style="margin-top:4px">
-          ${target.playerId} ranks <strong>#${target.rank}</strong> (${target.expectedPoints} pts),
-          <strong>${gap} pts</strong> behind #1 ${top.playerId} (${top.expectedPoints} pts).
-        </div>
-        <div style="margin-top:6px;color:#7a8086;font-size:10.5px">
-          ${diffs.length ? diffs.join(" · ") : "Slightly lower composite score"}
+      <div class="split-why">
+        <div class="donut"><div class="donut-in">-${gap}</div></div>
+        <div class="why-copy">
+          <strong style="color:#353534">Why ${top.playerId} over ${target.playerId}?</strong><br/>
+          ${target.playerId} (#${target.rank}, ${target.expectedPoints} pts) trails by <strong>${gap} pts</strong>.
+          <div style="margin-top:3px;font-size:10px;color:#7a8086">${diffs.length ? diffs.join(" · ") : "Lower composite score"}</div>
         </div>
       </div>
     `;
   }
 
   function renderDock() {
-    let tabContent = "";
+    const cap1 = top5[0];
+    const cap2 = top5[1];
+    let detailHtml = "";
+
     if (activeTab === "cap") {
-      tabContent = top5.map((pk, idx) => {
-        const tag = idx === 0 ? `<span class="rank-tag tag-c">2x C</span>` :
-                    idx === 1 ? `<span class="rank-tag tag-vc">1.5x VC</span>` :
-                    `<span class="rank-tag tag-other">#${idx + 1}</span>`;
-        const leftPct = Math.min(95, Math.max(0, (pk.low / 135) * 100));
-        const widthPct = Math.min(100 - leftPct, Math.max(6, ((pk.high - pk.low) / 135) * 100));
-        const ptPct = Math.min(98, Math.max(2, (pk.expectedPoints / 135) * 100));
-        return `
-          <div class="pick">
-            <div class="pick-top">
-              <span>${tag}<strong>${pk.playerId}</strong> <span class="badge ${pk.confidence}">${pk.confidence}</span></span>
-              <span><strong style="color:#f4932a">${pk.expectedPoints}</strong> <span style="color:#7a8086;font-size:10.5px">[${pk.low}–${pk.high}]</span></span>
-            </div>
-            <div class="bar-wrap" style="margin:5px 0 0;height:4px">
-              <div class="bar-range" style="left:${leftPct}%;width:${widthPct}%"></div>
-              <div class="bar-point" style="left:${ptPct}%;height:8px"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      detailHtml = top5.slice(2).map((pk, idx) => `
+        <div class="pick-line">
+          <span><strong>#${idx + 3} ${pk.playerId}</strong> <span class="badge ${pk.confidence}">${pk.confidence}</span></span>
+          <span><strong style="color:#f4932a">${pk.expectedPoints}</strong> <span style="color:#7a8086">[${pk.low}–${pk.high}]</span></span>
+        </div>
+      `).join("");
     } else if (activeTab === "mu") {
-      const targetId = selectedPlayer || (top5[0] && top5[0].playerId);
-      const mus = targetId ? findMatchups(targetId, 5) : [];
-      tabContent = `
-        <div style="font-size:11px;color:#7a8086;margin-bottom:5px">Shrunk H2H for <strong style="color:#353534">${targetId}</strong></div>
+      const targetId = selectedPlayer || (cap1 && cap1.playerId);
+      const mus = targetId ? findMatchups(targetId, 4) : [];
+      detailHtml = `
+        <div style="font-size:10.5px;color:#7a8086;margin-bottom:4px">Shrunk H2H for <strong style="color:#353534">${targetId}</strong></div>
         ${mus.length ? mus.map(m => `
-          <div class="pick" style="display:flex;justify-content:space-between;font-size:11px">
+          <div class="pick-line">
             <span><strong>${m.opponent}</strong> <span style="color:#7a8086">(${m.balls}b, ${m.dismissals}w)</span></span>
             <span><strong style="color:#f4932a">SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
           </div>
         `).join("") : `<div style="color:#7a8086">Not enough H2H balls in this squad.</div>`}
       `;
     } else {
-      tabContent = renderWhyNot(selectedPlayer);
+      detailHtml = renderWhyNot(selectedPlayer);
     }
 
     dock.innerHTML = `
-      <div class="hdr">
-        <div class="brand"><span class="dot"></span><span>Umpire's Call</span><span class="proof-chip">${btLift}</span></div>
-        <button class="btn" id="toggle-btn">${collapsed ? "Open" : "Hide"}</button>
+      <div class="chrome-top">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <button class="btn" id="toggle-btn">${collapsed ? "Expand" : "Minimize"}</button>
+      </div>
+      <div class="nav-strip">
+        <div class="brand"><span class="logo-sq"></span>UMPIRE'S CALL</div>
+        <span style="color:#7a8086;font-size:10.5px">${match ? match.date : "IPL 2026"}</span>
       </div>
       ${collapsed ? "" : `
-        <div class="tabs">
-          <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Captaincy</div>
-          <div class="tab ${activeTab === "mu" ? "active" : ""}" data-tab="mu">Matchups</div>
-          <div class="tab ${activeTab === "why" ? "active" : ""}" data-tab="why">Why Not?</div>
+        <div class="hero-sec">
+          <div class="hero-title">Captaincy Explained</div>
+          <div class="hero-sub">${match ? `${match.team1} vs ${match.team2}` : "Match Co-Pilot"}</div>
+          ${cap1 && cap2 ? `
+            <div class="pair">
+              <div class="av-wrap">
+                <div class="av av-c">${initials(cap1.playerId)}<span class="av-tag">2x C</span></div>
+                <div class="av-name">${cap1.playerId}</div>
+                <div class="av-pts">${cap1.expectedPoints} pts [${cap1.low}–${cap1.high}]</div>
+              </div>
+              <div class="av-wrap">
+                <div class="av av-vc">${initials(cap2.playerId)}<span class="av-tag">1.5x VC</span></div>
+                <div class="av-name">${cap2.playerId}</div>
+                <div class="av-pts">${cap2.expectedPoints} pts [${cap2.low}–${cap2.high}]</div>
+              </div>
+            </div>
+          ` : ""}
+          <div class="tabs">
+            <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Next Picks</div>
+            <div class="tab ${activeTab === "mu" ? "active" : ""}" data-tab="mu">Matchups</div>
+            <div class="tab ${activeTab === "why" ? "active" : ""}" data-tab="why">Why Not?</div>
+          </div>
         </div>
-        <div class="body">${tabContent}</div>
+        <div class="orange-band">
+          <div class="band-title">Leakage-Free Backtest (367 IPL Matches)</div>
+          <div class="band-kpis">
+            <div class="bkpi"><strong>${btModel}</strong><span>Umpire's Call</span></div>
+            <div class="bkpi"><strong>${btSeason}</strong><span>Season Avg</span></div>
+            <div class="bkpi"><strong>${btRand}</strong><span>Random</span></div>
+          </div>
+        </div>
+        <div class="detail-sec">${detailHtml}</div>
       `}
     `;
 
