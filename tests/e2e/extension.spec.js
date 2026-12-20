@@ -183,3 +183,31 @@ test("invalid contest metadata shows an error without enabling credit validation
   await expect(page.locator("#metadata-status")).toContainText("Import failed: Invalid role");
   await expect(page.locator("#credit-summary")).toContainText("Credit cap off");
 });
+
+test("the one-minute verdict routes close calls and records decision time", async () => {
+  const dock = dockLocator();
+  const matchSelect = dock.locator("#match-sel");
+  const labels = await matchSelect.locator("option").allTextContents();
+  const closeCall = labels.find((label) => label.includes("05-17") && label.includes("RR") && label.includes("DC"));
+  const clearLock = labels.find((label) => label.includes("05-29") && label.includes("RR") && label.includes("GT"));
+  expect(closeCall).toBeTruthy();
+  expect(clearLock).toBeTruthy();
+
+  await matchSelect.selectOption({ label: closeCall });
+  await expect(dock.locator(".v-pill")).toHaveText("CLOSE CALL");
+  await expect(dock.locator('[data-tab="why"]')).toHaveClass(/active/);
+  await expect(dock.locator("#why-select")).toHaveValue("V Suryavanshi");
+
+  await matchSelect.selectOption({ label: clearLock });
+  await expect(dock.locator(".v-pill")).toHaveText("LOCK IT");
+  await expect(dock.locator("#share-card-btn")).toHaveText(/Lock & Copy/);
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(baseUrl).origin,
+  });
+  await dock.locator("#share-card-btn").click();
+  const confirmation = dock.locator("#share-card-btn");
+  await expect(confirmation).toHaveText(/Locked in \d+s/);
+  const elapsedSeconds = Number((await confirmation.textContent()).match(/(\d+)s/)[1]);
+  expect(elapsedSeconds).toBeLessThanOrEqual(60);
+});
