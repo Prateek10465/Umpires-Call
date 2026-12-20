@@ -80,17 +80,38 @@
 
   let matchOpenedAt = performance.now();
   let lockedInSec = null;
+  let riskMode = "balanced";
+
+  function scoreForMode(pk, mode) {
+    if (mode === "safe") return pk.low;
+    if (mode === "upside") return pk.high;
+    return pk.expectedPoints;
+  }
 
   function renderMatch(idx) {
     const m = matches[idx];
     if (!m) return;
-    const ranks = m.captainRankings;
+    const baseRanks = m.captainRankings;
+    const ranks = riskMode === "balanced"
+      ? baseRanks
+      : [...baseRanks].sort((a, b) => scoreForMode(b, riskMode) - scoreForMode(a, riskMode));
     const c1 = ranks[0];
     const c2 = ranks[1];
 
     const vp = m.venueProfile;
     const venueLine = vp ? ` · ${vp.bias} (${vp.batSharePct}% bat)` : "";
-    const v = m.verdict;
+    const baseV = m.verdict;
+    const c1Score = c1 ? scoreForMode(c1, riskMode) : 0;
+    const c2Score = c2 ? scoreForMode(c2, riskMode) : 0;
+    const modeEdge = Number((c1Score - c2Score).toFixed(1));
+    const modeNote = riskMode === "safe" ? "Floor" : riskMode === "upside" ? "Ceiling" : "pts";
+    const v = (riskMode === "balanced" && baseV) ? baseV : (c1 && c2 ? {
+      status: (modeEdge >= 6.0 && c1.confidence === "high") ? "clear_lock" : modeEdge >= 2.5 ? "slight_edge" : "coin_flip",
+      label: (modeEdge >= 6.0 && c1.confidence === "high") ? "Clear Lock" : modeEdge >= 2.5 ? "Slight Edge" : "Close Call",
+      edgePts: modeEdge,
+      reason: `${modeNote} · ${c1Score} vs ${c2Score} pts`,
+      ctaLabel: (modeEdge >= 6.0 && c1.confidence === "high") ? "Lock & Copy" : "Copy 60s Call",
+    } : baseV);
     const isClearLock = v?.status === "clear_lock";
     const ctaText = lockedInSec !== null
       ? `✓ Locked in ${lockedInSec}s`
@@ -100,7 +121,7 @@
       ? `✓ Locked in ${lockedInSec}s`
       : (v?.edgePts !== undefined ? `+${v.edgePts} pts edge` : "60s Call");
     const c1Share = (c1 && c2)
-      ? Math.min(78, Math.max(50, Math.round((c1.expectedPoints / Math.max(1, c1.expectedPoints + c2.expectedPoints)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
+      ? Math.min(78, Math.max(50, Math.round((c1Score / Math.max(1, c1Score + c2Score)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
       : 55;
     const c2Share = 100 - c1Share;
     const shortHeadline = (c1 && c2)
@@ -126,22 +147,34 @@
     document.getElementById("hero-sec").innerHTML = `
       <div class="hero-sub">${m.team1} vs ${m.team2}${venueLine}</div>
       ${verdictHtml}
+      <div class="mode-strip" role="group" aria-label="Risk Mode">
+        <button class="mode-btn ${riskMode === "safe" ? "active" : ""}" data-mode="safe">Safe</button>
+        <button class="mode-btn ${riskMode === "balanced" ? "active" : ""}" data-mode="balanced">Balanced</button>
+        <button class="mode-btn ${riskMode === "upside" ? "active" : ""}" data-mode="upside">Upside</button>
+      </div>
       ${c1 && c2 ? `
         <div class="pair">
           <div class="av-wrap">
             <div class="av">${playerAvatarHtml(c1.playerId, c1.team)}<span class="av-tag c">2x C</span></div>
             <div class="av-name">${c1.playerId}</div>
-            <div class="av-pts">${c1.expectedPoints} pts</div>
+            <div class="av-pts">${c1Score} ${modeNote}</div>
           </div>
           <div class="av-wrap">
             <div class="av">${playerAvatarHtml(c2.playerId, c2.team)}<span class="av-tag vc">1.5x VC</span></div>
             <div class="av-name">${c2.playerId}</div>
-            <div class="av-pts">${c2.expectedPoints} pts</div>
+            <div class="av-pts">${c2Score} ${modeNote}</div>
           </div>
         </div>
         <button class="cta-pill ${isClearLock ? "primary" : ""}" id="popup-copy-btn">${ctaText}</button>
       ` : ""}
     `;
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        riskMode = b.dataset.mode;
+        renderMatch(idx);
+      });
+    });
 
     const copyBtn = document.getElementById("popup-copy-btn");
     if (copyBtn && c1 && c2) {
@@ -176,7 +209,7 @@
     document.getElementById("list-sec").innerHTML = ranks.slice(2, 6).map((p, i) => `
       <div class="pick-row">
         <span><strong>#${i + 3} ${p.playerId}</strong> <span class="badge conf-${p.confidence}">${p.confidence}</span></span>
-        <span><strong style="color:#f4932a">${p.expectedPoints}</strong> <span style="color:#7a8086">[${p.low}–${p.high}]</span></span>
+        <span><strong style="color:#f4932a">${scoreForMode(p, riskMode)}</strong> <span style="color:#7a8086">[${p.low}–${p.high}]</span></span>
       </div>
     `).join("");
   }

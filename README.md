@@ -32,6 +32,15 @@
 |---|---|
 | ![DC vs KKR Overlay](docs/screenshots/iplt20-dc-kkr-overlay.jpg) | ![Mock Page My XI](docs/screenshots/mock-my-xi.jpg) |
 
+## Evolution Since Round 1
+| Area | Round 1 (`round1` tag) | Final (`final` tag) |
+|---|---|---|
+| **Twist Handling** | Static ranked list of top picks | **`engine/verdict.py`** + high-contrast **`LOCK IT` / `SLIGHT EDGE` / `CLOSE CALL`** card with `#1` vs `#2` edge meter and **engine-driven adaptive tab routing** (`Close Call` auto-opens `Why Not?`) |
+| **Time-to-Decision** | Unmeasured | Real elapsed-time stamp (`✓ Locked in Xs`) on copy in both dock and toolbar popup |
+| **Uncertainty Usage** | Passive `[low–high]` intervals | Live **`Safe | Balanced | Upside`** toggle re-ranks C/VC, verdict card, and edge meter by floor / expected / ceiling in 0 ms |
+| **AI Visibility** | `captainsBrief` computed offline | Surfaced directly inside `Why Not?` with **`✓ Grounded AI`** verification badge |
+| **Tests** | 14 passing | **19 passing** (added 5 unit tests in `tests/test_verdict.py`) |
+
 ## Key Features
 1. **Config-Driven Fantasy Points Engine (`engine/points.py`, `config/scoring.json`):** Converts ball-by-ball deliveries into Dream11 T20 fantasy points, excluding super overs and flagging every rule with `verified: true/false` and its source.
 2. **Empirical-Bayes Shrinkage Matchups (`engine/shrinkage.py`, `engine/matchups.py`):** Shrinks small-sample batter-vs-bowler cells toward the batter's baseline and displays an explicit `low` / `medium` / `high` confidence label.

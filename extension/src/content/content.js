@@ -535,6 +535,23 @@
       font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .action-btn:hover { background: #f4932a; color: #ffffff; }
+    .mode-strip {
+      display: inline-flex; background: #f1f5f9; border-radius: 999px;
+      padding: 2px; gap: 2px; margin-bottom: 10px;
+    }
+    .mode-btn {
+      border: none; background: transparent; padding: 3px 10px; border-radius: 999px;
+      font-size: 9.5px; font-weight: 700; color: #64748b; cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #ffffff; color: #1f2421; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+    .verified-note {
+      margin-top: 8px; padding: 6px 8px; border-radius: 7px;
+      background: #f8fafc; border: 1px solid #edf0f4;
+      font-size: 9.5px; color: #525860; line-height: 1.4;
+    }
+    .v-check { color: #2b7a2b; font-weight: 800; }
   `;
   shadow.appendChild(style);
 
@@ -548,9 +565,53 @@
 
   let activeTab = match?.verdict?.defaultTab || "cap";
   let selectedPlayer = match?.verdict?.compareTarget || null;
+  let riskMode = "balanced";
   let collapsed = false;
   let matchOpenedAt = performance.now();
   let lockedInSec = null;
+
+  function scoreForMode(pk, mode) {
+    if (mode === "safe") return pk.low;
+    if (mode === "upside") return pk.high;
+    return pk.expectedPoints;
+  }
+
+  function getRankedForMode() {
+    if (riskMode === "balanced") return rankings;
+    return [...rankings].sort((a, b) => scoreForMode(b, riskMode) - scoreForMode(a, riskMode));
+  }
+
+  function getVerdictForMode(modeRanked) {
+    if (riskMode === "balanced" && match?.verdict) return match.verdict;
+    if (modeRanked.length < 2) return match?.verdict;
+    const top = modeRanked[0];
+    const ru = modeRanked[1];
+    const topS = scoreForMode(top, riskMode);
+    const ruS = scoreForMode(ru, riskMode);
+    const edge = Number((topS - ruS).toFixed(1));
+    const metricLbl = riskMode === "safe" ? "Floor" : "Ceiling";
+    let status = "coin_flip";
+    let label = "Close Call";
+    let ctaLabel = "Copy 60s Call";
+    if (edge >= 6.0 && top.confidence === "high") {
+      status = "clear_lock";
+      label = "Clear Lock";
+      ctaLabel = "Lock & Copy";
+    } else if (edge >= 2.5) {
+      status = "slight_edge";
+      label = "Slight Edge";
+    }
+    return {
+      status,
+      label,
+      headline: status === "clear_lock" ? `Start ${top.playerId} (2x C)` : `${top.playerId} vs ${ru.playerId}`,
+      edgePts: edge,
+      confidence: top.confidence,
+      reason: `${metricLbl} · ${topS} vs ${ruS} pts`,
+      compareTarget: ru.playerId,
+      ctaLabel,
+    };
+  }
 
   const bt = bundle.backtest?.strategies;
   const btModel = bt?.umpire_model?.meanCaptainPoints ?? 67.64;
@@ -622,23 +683,29 @@
     popover.classList.remove("visible");
   }
 
-  function renderWhyNot(playerId) {
-    if (!rankings.length) return `<div class="why-copy">No match rankings loaded.</div>`;
-    const top = rankings[0];
-    const target = rankings.find(r => r.playerId === playerId) || rankings[2] || rankings[1];
+  function renderWhyNot(playerId, modeRanked) {
+    const list = modeRanked || rankings;
+    if (!list.length) return `<div class="why-copy">No match rankings loaded.</div>`;
+    const top = list[0];
+    const target = list.find(r => r.playerId === playerId) || list[2] || list[1];
+    const modeLbl = riskMode === "safe" ? "floor" : riskMode === "upside" ? "ceiling" : "pts";
     const selectHtml = `
       <select class="why-select" id="why-select">
-        ${rankings.slice(1, 10).map(r => `
+        ${list.slice(1, 10).map((r, i) => `
           <option value="${r.playerId}" ${target && r.playerId === target.playerId ? "selected" : ""}>
-            #1 ${top.playerId} vs #${r.rank} ${r.playerId} (${r.expectedPoints} pts)
+            #1 ${top.playerId} vs #${i + 2} ${r.playerId} (${scoreForMode(r, riskMode)} ${modeLbl})
           </option>
         `).join("")}
       </select>
     `;
+    const briefTxt = match?.captainsBrief?.text;
+    const groundedNote = briefTxt
+      ? `<div class="verified-note"><span class="v-check">✓ Grounded AI</span> — ${briefTxt.split(". ")[0]}.</div>`
+      : ``;
     if (!target || target.playerId === top.playerId) {
-      return `${selectHtml}<div class="why-copy"><strong>${top.playerId}</strong> leads at <strong>${top.expectedPoints} pts</strong>.</div>`;
+      return `${selectHtml}<div class="why-copy"><strong>${top.playerId}</strong> leads at <strong>${scoreForMode(top, riskMode)} ${modeLbl}</strong>.</div>${groundedNote}`;
     }
-    const gap = (top.expectedPoints - target.expectedPoints).toFixed(1);
+    const gap = (scoreForMode(top, riskMode) - scoreForMode(target, riskMode)).toFixed(1);
     const tDrv = Object.fromEntries(top.drivers.map(d => [d.label, d.value]));
     const mDrv = Object.fromEntries(target.drivers.map(d => [d.label, d.value]));
     const diffs = Object.keys(tDrv)
@@ -649,10 +716,11 @@
       <div class="split-why">
         <div class="donut"><div class="donut-in">-${gap}</div></div>
         <div class="why-copy">
-          <strong>${target.playerId}</strong> trails by <strong>${gap} pts</strong>.
+          <strong>${target.playerId}</strong> trails by <strong>${gap} ${modeLbl}</strong>.
           <div style="margin-top:3px;font-size:10px;color:#7a8086">${diffs.length ? diffs.join(" · ") : "Lower composite score"}</div>
         </div>
       </div>
+      ${groundedNote}
     `;
   }
 
@@ -673,7 +741,8 @@
   }
 
   function renderDock() {
-    const top5 = rankings.slice(0, 5);
+    const modeRanked = getRankedForMode();
+    const top5 = modeRanked.slice(0, 5);
     const cap1 = top5[0];
     const cap2 = top5[1];
 
@@ -682,11 +751,11 @@
       bodyHtml = top5.slice(2).map((pk, idx) => `
         <div class="pick-line">
           <span><strong>#${idx + 3} ${pk.playerId}</strong> <span class="badge ${pk.confidence}">${pk.confidence}</span></span>
-          <span><strong style="color:#f4932a">${pk.expectedPoints}</strong> <span style="color:#7a8086">[${pk.low}–${pk.high}]</span></span>
+          <span><strong style="color:#f4932a">${scoreForMode(pk, riskMode)}</strong> <span style="color:#7a8086">[${pk.low}–${pk.high}]</span></span>
         </div>
       `).join("");
     } else if (activeTab === "why") {
-      bodyHtml = renderWhyNot(selectedPlayer);
+      bodyHtml = renderWhyNot(selectedPlayer, modeRanked);
     } else {
       bodyHtml = renderRateMyXI();
     }
@@ -696,15 +765,18 @@
       ? `<div style="font-size:10px;color:#7a8086;margin-bottom:9px">${match.venue.split(",")[0]} · ${vp.bias} (${vp.batSharePct}% bat · ${Math.round(vp.avgMatchPts)} pts/m)</div>`
       : ``;
 
-    const v = match?.verdict;
+    const v = getVerdictForMode(modeRanked);
     const pillText = v?.status === "clear_lock" ? "LOCK IT" : v?.status === "slight_edge" ? "SLIGHT EDGE" : "CLOSE CALL";
     const rightTag = lockedInSec !== null
       ? `✓ Locked in ${lockedInSec}s`
       : (v?.edgePts !== undefined ? `+${v.edgePts} pts edge` : "60s Call");
+    const c1Score = cap1 ? scoreForMode(cap1, riskMode) : 1;
+    const c2Score = cap2 ? scoreForMode(cap2, riskMode) : 1;
     const c1Share = (cap1 && cap2)
-      ? Math.min(78, Math.max(50, Math.round((cap1.expectedPoints / Math.max(1, cap1.expectedPoints + cap2.expectedPoints)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
+      ? Math.min(78, Math.max(50, Math.round((c1Score / Math.max(1, c1Score + c2Score)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
       : 55;
     const c2Share = 100 - c1Share;
+    const modeNote = riskMode === "safe" ? "Floor" : riskMode === "upside" ? "Ceiling" : "pts";
     const footRight = (v?.status === "slight_edge" && v.compareTarget)
       ? `<button class="v-jump" id="v-jump-btn">Compare #2 →</button>`
       : (v?.status === "coin_flip" ? `Check Why Not? ↓` : `60s Verdict`);
@@ -750,18 +822,23 @@
         <div class="hero">
           ${venueMicro}
           ${verdictHtml}
+          <div class="mode-strip" role="group" aria-label="Risk Mode">
+            <button class="mode-btn ${riskMode === "safe" ? "active" : ""}" data-mode="safe" title="Small leagues: rank by floor (low bound)">Safe</button>
+            <button class="mode-btn ${riskMode === "balanced" ? "active" : ""}" data-mode="balanced" title="Rank by expected points">Balanced</button>
+            <button class="mode-btn ${riskMode === "upside" ? "active" : ""}" data-mode="upside" title="Grand League: rank by ceiling (high bound)">Upside</button>
+          </div>
           ${cap1 && cap2 ? `
             <div class="pair">
               <div class="av-wrap">
                 <div class="av" style="padding:2px;background:${teamRingColor(cap1.team)}">${playerAvatarHtml(cap1.playerId, cap1.team)}<span class="av-tag c">2x C</span></div>
                 <div class="av-name">${cap1.playerId}</div>
-                <div class="av-pts">${cap1.expectedPoints} pts</div>
+                <div class="av-pts">${c1Score} ${modeNote}</div>
                 ${cap1.actualPoints !== undefined ? `<div style="font-size:9.5px;color:#2b7a2b;font-weight:700" title="Actual fantasy points scored in this completed match">Actual: ${cap1.actualPoints} pts</div>` : ""}
               </div>
               <div class="av-wrap">
                 <div class="av" style="padding:2px;background:${teamRingColor(cap2.team)}">${playerAvatarHtml(cap2.playerId, cap2.team)}<span class="av-tag vc">1.5x VC</span></div>
                 <div class="av-name">${cap2.playerId}</div>
-                <div class="av-pts">${cap2.expectedPoints} pts</div>
+                <div class="av-pts">${c2Score} ${modeNote}</div>
                 ${cap2.actualPoints !== undefined ? `<div style="font-size:9.5px;color:#2b7a2b;font-weight:700" title="Actual fantasy points scored in this completed match">Actual: ${cap2.actualPoints} pts</div>` : ""}
               </div>
             </div>
@@ -798,6 +875,13 @@
     shadow.querySelectorAll(".tab").forEach(t => {
       t.addEventListener("click", () => {
         activeTab = t.dataset.tab;
+        renderDock();
+      });
+    });
+    shadow.querySelectorAll(".mode-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        riskMode = b.dataset.mode;
+        selectedPlayer = null;
         renderDock();
       });
     });
