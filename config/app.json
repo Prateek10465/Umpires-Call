@@ -33,7 +33,6 @@
   },
   "features": {
     "enable_llm_explain": true,
-    "enable_tts": true,
     "offline_fallback": true
   }
 }

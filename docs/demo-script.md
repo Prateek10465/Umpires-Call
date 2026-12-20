@@ -7,7 +7,7 @@
    - Open the IPL 2026 Qualifier 2 page (`gujarat-titans-vs-rajasthan-royals`) on `iplt20.com`.
    - Point out that **Umpire's Call** auto-detected **`05-29 · RR v GT`** from the URL, date, and venue—zero tab switching.
    - Show the **inline `2x C` / `1.5x VC` pills** injected directly beside player names, and hover a player to reveal the **range bar `[low–high]`**, **phase-tagged (`PP`/`MID`/`DEATH`) shrunk matchups**, and **confidence label**.
-   - Click **▶ Hear Grounded Captain's Brief** (works 100% offline; every number verified against engine output).
+   - Click **↗ Share Card** to copy a WhatsApp/Discord-ready captaincy summary for your league group.
    - Switch to **Why Not?** to run a 1-click counterfactual comparison against `#1`, or **My XI → ⚡ Auto-Pick Optimal XI** on the mock matchday page.
 
 3. **Data Insight & Proof (40 s):**

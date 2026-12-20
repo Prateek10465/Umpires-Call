@@ -1,1 +1,1 @@
-"""Grounded AI explanation, counterfactual Q&A, and cached TTS."""
+"""Grounded AI explanation and counterfactual Q&A."""

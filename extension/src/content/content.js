@@ -641,7 +641,6 @@
             </div>
           ` : ""}
           <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
-            <button class="brief-pill" id="speak-brief-btn">▶ Brief</button>
             <button class="brief-pill" id="share-card-btn">↗ Share Card</button>
           </div>
         </div>
@@ -708,17 +707,6 @@
         const sc = document.getElementById("sel-count");
         if (sc) sc.textContent = document.querySelectorAll(".player-item.selected").length;
         renderDock();
-      });
-    }
-    const speakBtn = shadow.getElementById("speak-brief-btn");
-    if (speakBtn) {
-      speakBtn.addEventListener("click", () => {
-        const txt = match?.captainsBrief?.text;
-        if (!txt || !window.speechSynthesis) return;
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(txt);
-        utter.rate = 1.03;
-        window.speechSynthesis.speak(utter);
       });
     }
     const shareBtn = shadow.getElementById("share-card-btn");
