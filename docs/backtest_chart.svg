@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 275" width="820" height="275" style="font-family:Inter,system-ui,sans-serif;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
+  <rect x="0" y="0" width="820" height="44" fill="#353534"/>
+  <text x="24" y="27" font-size="14" font-weight="800" fill="#ffffff">Umpire's Call — Leakage-Free Backtest (367 IPL Matches, 2022–2026) &amp; Shrinkage Proof</text>
+
+  <text x="24" y="64" font-size="11" font-weight="700" fill="#7a8086">MEAN REALIZED CAPTAIN POINTS (PRE-MATCH HISTORY ONLY)</text>
+  <text x="24" y="96" font-size="12" font-weight="700" fill="#353534">Umpire's Call</text><rect x="135" y="81" width="236.7" height="22" rx="6" fill="#f4932a"/><text x="379.7" y="96" font-size="12" font-weight="800" fill="#353534">67.64 pts (20.2% top-3)</text><text x="24" y="140" font-size="12" font-weight="700" fill="#353534">Season Avg</text><rect x="135" y="125" width="219.5" height="22" rx="6" fill="#6faae2"/><text x="362.5" y="140" font-size="12" font-weight="800" fill="#353534">62.70 pts (18.5% top-3)</text><text x="24" y="184" font-size="12" font-weight="700" fill="#353534">Career Avg</text><rect x="135" y="169" width="209.4" height="22" rx="6" fill="#94a3b8"/><text x="352.4" y="184" font-size="12" font-weight="800" fill="#353534">59.83 pts (17.4% top-3)</text><text x="24" y="228" font-size="12" font-weight="700" fill="#353534">Random Pick</text><rect x="135" y="213" width="187.1" height="22" rx="6" fill="#cbd5e1"/><text x="330.1" y="228" font-size="12" font-weight="800" fill="#353534">53.45 pts (11.2% top-3)</text>
+
+  <line x1="555" y1="56" x2="555" y2="255" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="578" y="64" font-size="11" font-weight="700" fill="#7a8086">SMALL-SAMPLE TRAP (1,615 PAIRS)</text>
+
+  <rect x="578" y="82" width="218" height="76" rx="10" fill="#fff5eb" stroke="#f4932a" stroke-width="1.5"/>
+  <text x="594" y="114" font-size="26" font-weight="800" fill="#f4932a">92.6%</text>
+  <text x="594" y="135" font-size="11" font-weight="600" fill="#353534">Extreme &lt;12-ball pairs regressed</text>
+  <text x="594" y="149" font-size="10" fill="#7a8086">toward batter baseline (n=515)</text>
+
+  <rect x="578" y="172" width="218" height="76" rx="10" fill="#f0f7fc" stroke="#6faae2" stroke-width="1.5"/>
+  <text x="594" y="204" font-size="24" font-weight="800" fill="#2b6cb0">-34.8% MAE</text>
+  <text x="594" y="225" font-size="11" font-weight="600" fill="#353534">SR error: 46.5 raw &#x2192; 30.3 shrunk</text>
+  <text x="594" y="239" font-size="10" fill="#7a8086">Empirical-Bayes prior strength = 24b</text>
+</svg>

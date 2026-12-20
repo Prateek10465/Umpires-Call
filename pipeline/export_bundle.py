@@ -10,10 +10,55 @@ from typing import Any
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
+from ai.explain import explain
 from engine.aggregates import ensure_player_match_points, infer_player_roles
 from engine.captain import rank_captains
 from engine.config import load_app_config, load_scoring_config
 from engine.matchups import get_matchup
+
+COMMON_ALIASES = {
+    "Virat Kohli": "V Kohli",
+    "Sai Sudharsan": "B Sai Sudharsan",
+    "Jos Buttler": "JC Buttler",
+    "Josh Hazlewood": "JR Hazlewood",
+    "Kagiso Rabada": "K Rabada",
+    "Rajat Patidar": "RM Patidar",
+    "Krunal Pandya": "KH Pandya",
+    "Bhuvneshwar Kumar": "B Kumar",
+    "Jitesh Sharma": "JM Sharma",
+    "Tim David": "TH David",
+    "Jason Holder": "JO Holder",
+    "Prasidh Krishna": "M Prasidh Krishna",
+    "Devdutt Padikkal": "D Padikkal",
+    "Romario Shepherd": "R Shepherd",
+    "Rahul Tewatia": "R Tewatia",
+    "Venkatesh Iyer": "VR Iyer",
+    "Sanju Samson": "SV Samson",
+    "Yashasvi Jaiswal": "YBK Jaiswal",
+    "Jasprit Bumrah": "JJ Bumrah",
+    "Rohit Sharma": "RG Sharma",
+    "Suryakumar Yadav": "SA Yadav",
+    "Hardik Pandya": "HH Pandya",
+    "Sunil Narine": "SP Narine",
+    "Andre Russell": "AD Russell",
+    "Travis Head": "TM Head",
+    "Heinrich Klaasen": "H Klaasen",
+    "Pat Cummins": "PJ Cummins",
+    "Mitchell Starc": "MA Starc",
+    "Rishabh Pant": "RR Pant",
+    "Shreyas Iyer": "SS Iyer",
+    "Axar Patel": "AR Patel",
+    "Yuzvendra Chahal": "YS Chahal",
+    "Ravindra Jadeja": "RA Jadeja",
+    "Ruturaj Gaikwad": "RD Gaikwad",
+    "Shimron Hetmyer": "SO Hetmyer",
+    "Riyan Parag": "R Parag",
+    "Jofra Archer": "JC Archer",
+    "Trent Boult": "TA Boult",
+    "Tilak Varma": "NT Tilak Varma",
+    "Rinku Singh": "RK Singh",
+    "Varun Chakravarthy": "CV Varun",
+}
 
 
 def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -116,6 +161,10 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
             before_date=mdate,
             cfg=app_cfg,
         )
+        # Generate grounded Captain's Brief for #1 pick (offline-safe, number-validated)
+        top_pick_dict = match_picks[0].to_dict() if match_picks else None
+        brief = explain(top_pick_dict, api_key=None) if top_pick_dict else {"text": "", "grounded": True}
+
         sample_matches.append({
             "matchId": mid,
             "date": mdate,
@@ -124,6 +173,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
             "team2": t2,
             "squad": squad,
             "captainRankings": [p.to_dict() for p in match_picks],
+            "captainsBrief": brief,
         })
 
     # Load backtest & insight summaries if present
@@ -146,6 +196,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
         "matchupCount": len(matchups_out),
         "backtest": backtest_summary,
         "insight": insight_summary,
+        "aliases": {k: v for k, v in COMMON_ALIASES.items() if v in players_out},
         "sampleMatches": sample_matches,
         "players": players_out,
         "matchups": matchups_out,

@@ -37,6 +37,8 @@ Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from bal
 
 **Small-Sample Trap Insight (`python engine/insights.py`):** Across **1,615** batter-bowler pairs with 30+ career balls, **92.6%** of extreme early matchups (`< 12` balls, SR `>= 180` or `<= 80`, `n = 515`) regressed toward the batter's baseline. Empirical-Bayes shrinkage cut out-of-sample strike-rate MAE from **46.5** to **30.3** (**34.8% error reduction**).
 
+![Leakage-Free Backtest & Shrinkage Proof](docs/backtest_chart.svg)
+
 ## Quickstart & Reproducibility
 
 ### 1. Dataset
@@ -47,6 +49,8 @@ Data credit: *Data from cricsheet.org* (ODC-By 1.0).
 ```bash
 python pipeline/build_data.py
 python engine/backtest.py
+python engine/insights.py
+python pipeline/generate_charts.py
 python pipeline/export_bundle.py
 pytest -v
 ```
