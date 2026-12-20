@@ -83,13 +83,39 @@
     "JR Hazlewood": "assets/players/josh_hazlewood.jpg",
   };
 
+  const aliases = bundle.aliases || {};
+
+  function resolvePlayerName(rawText) {
+    const txt = (rawText || "").trim();
+    if (!txt || txt.length > 55) return null;
+    if (bundle.players[txt]) return txt;
+    if (aliases[txt] && bundle.players[aliases[txt]]) return aliases[txt];
+    for (const [full, shortName] of Object.entries(aliases)) {
+      if (txt.includes(full) && bundle.players[shortName]) return shortName;
+    }
+    const direct = playerNames.find((n) => txt === n || txt.includes(n));
+    if (direct) return direct;
+    // Fallback: match "FirstName LastName" against "F LastName" or "FM LastName"
+    const parts = txt.split(/\s+/);
+    if (parts.length >= 2) {
+      const firstInit = parts[0][0].toUpperCase();
+      const last = parts[parts.length - 1];
+      return playerNames.find((n) => {
+        const np = n.split(/\s+/);
+        return np.length >= 2 && np[np.length - 1] === last && np[0][0].toUpperCase() === firstInit;
+      }) || null;
+    }
+    return null;
+  }
+
   function playerAvatarHtml(name, team) {
     const path = PLAYER_PHOTOS[name];
+    const svg = playerAvatarSvg(name, team);
     if (path) {
       const src = path.startsWith("http") ? path : chrome.runtime.getURL(path);
-      return `<img src="${src}" alt="${name}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" />`;
+      return `<div style="position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;">${svg}<img src="${src}" alt="${name}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" /></div>`;
     }
-    return playerAvatarSvg(name, team);
+    return svg;
   }
 
   function playerAvatarSvg(name, team) {
@@ -172,8 +198,7 @@
     const nameEls = document.querySelectorAll(".player-name, a[href*='cricketers'], a[href*='profiles']");
     nameEls.forEach((el) => {
       if (el.dataset.ucInjected) return;
-      const txt = (el.textContent || "").trim();
-      const matched = playerNames.find((n) => txt === n || txt.includes(n));
+      const matched = resolvePlayerName(el.textContent);
       if (!matched) return;
       const pk = rankMap.get(matched) || bundle.players[matched];
       if (!pk) return;
@@ -329,6 +354,20 @@
       padding: 7px 10px; background: #f8fafc; border: 1px solid #edf0f4; border-radius: 8px; margin-bottom: 7px;
     }
     .xi-warn { font-size: 10px; color: #b9640b; background: #fff5eb; padding: 5px 8px; border-radius: 6px; margin-top: 6px; }
+    .action-btn {
+      width: 100%; margin-top: 7px; padding: 6px 10px; border-radius: 7px;
+      border: 1px solid #f4932a; background: #fff5eb; color: #b9640b;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .action-btn:hover { background: #f4932a; color: #ffffff; }
+    .brief-card {
+      background: #f8fafc; border: 1px solid #edf0f4; border-left: 3px solid #5bc65b;
+      border-radius: 8px; padding: 9px 10px; font-size: 11px; line-height: 1.45; color: #353534;
+    }
+    .grounded-tag {
+      display: inline-block; font-size: 9px; font-weight: 800; color: #2b7a2b;
+      background: #eef9ee; padding: 1px 6px; border-radius: 4px; margin-bottom: 5px;
+    }
 
     /* Full-Bleed Orange Proof Band inside Extension */
     .orange-band {
@@ -493,8 +532,9 @@
 
   function renderRateMyXI() {
     const picked = getPickedPlayers();
+    const autoBtn = `<button class="action-btn" id="auto-pick-btn">⚡ Auto-Pick Optimal XI</button>`;
     if (picked.length === 0) {
-      return `<div class="why-copy">Click <strong>+ Pick</strong> on players on the page to build your XI and get a live projection &amp; role check.</div>`;
+      return `<div class="why-copy">Click <strong>+ Pick</strong> on players on the page to build your XI, or auto-fill the highest projected XI.</div>${autoBtn}`;
     }
     const baseSum = picked.reduce((acc, p) => acc + p.expectedPoints, 0);
     const cBonus = picked[0] ? picked[0].expectedPoints : 0;
@@ -524,6 +564,19 @@
       <div class="pick-line"><span><strong>Best 2x C:</strong> ${picked[0].playerId}</span><strong style="color:#f4932a">${(picked[0].expectedPoints * 2).toFixed(1)} pts</strong></div>
       ${picked[1] ? `<div class="pick-line"><span><strong>Best 1.5x VC:</strong> ${picked[1].playerId}</span><strong style="color:#6faae2">${(picked[1].expectedPoints * 1.5).toFixed(1)} pts</strong></div>` : ""}
       ${warns.length ? `<div class="xi-warn">${warns.join(" · ")}</div>` : ""}
+      ${picked.length < 11 ? autoBtn : ""}
+    `;
+  }
+
+  function renderBrief() {
+    const brief = match?.captainsBrief;
+    const text = brief?.text || "No Captain's Brief available for this match.";
+    return `
+      <div class="brief-card">
+        <div class="grounded-tag">✓ All Numbers Grounded in Engine</div>
+        <div>${text}</div>
+      </div>
+      <button class="action-btn" id="speak-brief-btn">▶ Hear Captain's Brief</button>
     `;
   }
 
@@ -554,6 +607,8 @@
       `;
     } else if (activeTab === "xi") {
       detailHtml = renderRateMyXI();
+    } else if (activeTab === "brief") {
+      detailHtml = renderBrief();
     } else {
       detailHtml = renderWhyNot(selectedPlayer);
     }
@@ -588,10 +643,11 @@
             </div>
           ` : ""}
           <div class="tabs">
-            <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Next Picks</div>
+            <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Picks</div>
             <div class="tab ${activeTab === "mu" ? "active" : ""}" data-tab="mu">Matchups</div>
             <div class="tab ${activeTab === "why" ? "active" : ""}" data-tab="why">Why Not?</div>
             <div class="tab ${activeTab === "xi" ? "active" : ""}" data-tab="xi">My XI</div>
+            <div class="tab ${activeTab === "brief" ? "active" : ""}" data-tab="brief">Brief</div>
           </div>
         </div>
         <div class="orange-band">
@@ -630,6 +686,37 @@
         renderDock();
       });
     }
+    const autoBtn = shadow.getElementById("auto-pick-btn");
+    if (autoBtn) {
+      autoBtn.addEventListener("click", () => {
+        const top11Ids = new Set(rankings.slice(0, 11).map(r => r.playerId));
+        document.querySelectorAll(".player-item").forEach(row => {
+          const nm = row.querySelector(".player-name")?.dataset?.ucInjected || row.querySelector(".player-name")?.textContent?.trim();
+          const btn = row.querySelector(".sel-btn");
+          if (nm && top11Ids.has(nm)) {
+            row.classList.add("selected");
+            if (btn) btn.textContent = "Picked";
+          } else {
+            row.classList.remove("selected");
+            if (btn) btn.textContent = "+ Pick";
+          }
+        });
+        const sc = document.getElementById("sel-count");
+        if (sc) sc.textContent = document.querySelectorAll(".player-item.selected").length;
+        renderDock();
+      });
+    }
+    const speakBtn = shadow.getElementById("speak-brief-btn");
+    if (speakBtn) {
+      speakBtn.addEventListener("click", () => {
+        const txt = match?.captainsBrief?.text;
+        if (!txt || !window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(txt);
+        utter.rate = 1.03;
+        window.speechSynthesis.speak(utter);
+      });
+    }
   }
 
   renderDock();
@@ -652,10 +739,7 @@
     const injected = nameNode && nameNode.dataset && nameNode.dataset.ucInjected;
     let matched = injected;
     if (!matched) {
-      const txt = (nameNode && nameNode.textContent || "").trim();
-      if (txt.length > 0 && txt.length <= 50) {
-        matched = playerNames.find((n) => txt === n || txt.includes(n));
-      }
+      matched = resolvePlayerName(nameNode && nameNode.textContent);
     }
     if (matched) {
       activeHover = matched;
