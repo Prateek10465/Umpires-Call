@@ -16,6 +16,7 @@ from engine.captain import rank_captains
 from engine.config import load_app_config, load_scoring_config
 from engine.matchups import get_matchup
 from engine.normalize import canonical_team, canonical_venue
+from engine.verdict import build_verdict
 
 COMMON_ALIASES = {
     "Virat Kohli": "V Kohli",
@@ -186,20 +187,23 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
                 d["actualPoints"] = actual_map[p.player_id]
             enriched_rankings.append(d)
 
-        # Generate grounded Captain's Brief for #1 pick (offline-safe, number-validated)
+        # Generate grounded Captain's Brief & 60-second Verdict for #1 pick (offline-safe)
         top_pick_dict = match_picks[0].to_dict() if match_picks else None
         brief = explain(top_pick_dict, api_key=None) if top_pick_dict else {"text": "", "grounded": True}
+        v_profile = venue_profiles.get(c_venue)
+        verdict = build_verdict(enriched_rankings, venue_profile=v_profile, cfg=app_cfg)
 
         sample_matches.append({
             "matchId": mid,
             "date": mdate,
             "venue": c_venue,
-            "venueProfile": venue_profiles.get(c_venue),
+            "venueProfile": v_profile,
             "team1": c_t1,
             "team2": c_t2,
             "squad": squad,
             "captainRankings": enriched_rankings,
             "captainsBrief": brief,
+            "verdict": verdict,
         })
 
     # Load backtest & insight summaries if present

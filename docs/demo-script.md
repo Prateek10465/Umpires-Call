@@ -15,9 +15,9 @@
      - Across **367 IPL matches (2022–2026)** using strictly pre-match data, our model averages **68.29 pts** (**136.58** at 2x) vs **63.02** (Season Avg) and **53.58** (Random).
      - Across **1,615 batter-bowler pairs**, **92.6%** of extreme `< 12`-ball samples (`SR ≥ 180` or `≤ 80`) regressed toward baseline; empirical-Bayes shrinkage cuts SR MAE by **34.8%** (`46.5 → 30.3`).
 
-4. **Honesty, Architecture & Twist Readiness (30 s):**
-   - Config-driven scoring (`config/scoring.json` with `verified` flags), canonicalized venues/teams, recent-era (`2023+`) role inference, **14/14 passing tests**, and a `436 KB` offline bundle inside a closed Shadow DOM.
-   - Mention how the **Snowball Twist** was absorbed architecturally (`docs/decisions/`).
+4. **Snowball Twist — One-Minute Experience (30 s):**
+   - Point directly to the **`Clear Lock` / `Slight Edge` / `Close Call`** verdict card above the avatars (`docs/decisions/001-twist-60s-experience.md`): *"The twist asked for value in 60 seconds. Instead of a patch, we added `engine/verdict.py` to turn 295K deliveries into an instant 5-second call, guided through a 2px progress line across our 3 minimal tabs (`Picks → Why Not? → My XI`), ending in a 1-click `↗ Copy 60s Call`."*
+   - Highlight the honest architecture: **26 Clear Locks, 37 Slight Edges, 11 Close Calls** across all 74 IPL 2026 matches, zero API wait, **19/19 passing tests**.
 
 5. **Limitations & Next Steps (20 s):**
    - Direct-hit vs indirect run-out approximation (`+6`), no credit/ownership % in dataset, unverified scoring variants flagged transparently, remote headshot SVG fallback.

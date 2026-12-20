@@ -407,7 +407,24 @@
     }
     .min-btn:hover { color: #f4932a; border-color: #f4932a; }
 
-    .hero { text-align: center; padding: 16px 16px 14px; }
+    .hero { text-align: center; padding: 14px 16px 12px; }
+    .verdict-card {
+      margin: 0 auto 12px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      text-align: left;
+      border: 1px solid #edf0f4;
+    }
+    .verdict-card.clear_lock { background: #eef9ee; border-color: #bfe8bf; color: #1e5b1e; }
+    .verdict-card.slight_edge { background: #fff5eb; border-color: #fbd2a4; color: #9a5206; }
+    .verdict-card.coin_flip { background: #f0f7fc; border-color: #c6e2f5; color: #1e4f82; }
+    .v-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .v-headline { font-size: 12px; font-weight: 800; color: #353534; line-height: 1.25; }
+    .v-reason { font-size: 10px; color: #525860; margin-top: 2px; }
     .pair { display: flex; justify-content: center; gap: 28px; margin-bottom: 12px; }
     .av-wrap { text-align: center; }
     .av {
@@ -448,6 +465,8 @@
       color: #7a8086; background: #f8fafc; cursor: pointer;
     }
     .tab.active { background: #353534; color: #ffffff; }
+    .flow-track { height: 2px; background: #eef2f6; width: 100%; }
+    .flow-fill { height: 100%; background: #f4932a; transition: width 0.2s ease; }
 
     .body { padding: 8px 16px 14px; max-height: 175px; overflow-y: auto; }
     .pick-line { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 11.5px; }
@@ -629,8 +648,21 @@
 
     const vp = match?.venueProfile;
     const venueMicro = vp
-      ? `<div style="font-size:10px;color:#7a8086;margin-bottom:11px">${match.venue.split(",")[0]} · ${vp.bias} (${vp.batSharePct}% bat · ${Math.round(vp.avgMatchPts)} pts/m)</div>`
+      ? `<div style="font-size:10px;color:#7a8086;margin-bottom:9px">${match.venue.split(",")[0]} · ${vp.bias} (${vp.batSharePct}% bat · ${Math.round(vp.avgMatchPts)} pts/m)</div>`
       : ``;
+
+    const v = match?.verdict;
+    const verdictHtml = v ? `
+      <div class="verdict-card ${v.status}">
+        <div class="v-top">
+          <span>${v.label}</span>
+          <span>60s Call</span>
+        </div>
+        <div class="v-headline">${v.headline}</div>
+        ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
+      </div>
+    ` : ``;
+    const flowPct = activeTab === "cap" ? 33 : activeTab === "why" ? 66 : 100;
 
     const iconUrl = chrome.runtime.getURL("assets/brand/umpires-call-icon-32.png");
     dock.innerHTML = `
@@ -644,8 +676,10 @@
         </div>
       </div>
       ${collapsed ? "" : `
+        <div class="flow-track"><div class="flow-fill" style="width:${flowPct}%"></div></div>
         <div class="hero">
           ${venueMicro}
+          ${verdictHtml}
           ${cap1 && cap2 ? `
             <div class="pair">
               <div class="av-wrap">
@@ -663,7 +697,7 @@
             </div>
           ` : ""}
           <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
-            <button class="brief-pill" id="share-card-btn">↗ Share Card</button>
+            <button class="brief-pill" id="share-card-btn">↗ Copy 60s Call</button>
           </div>
         </div>
         <div class="orange-strip">
@@ -735,16 +769,17 @@
     if (shareBtn) {
       shareBtn.addEventListener("click", async () => {
         if (!match || !cap1 || !cap2) return;
+        const vLine = match.verdict ? `Verdict (${match.verdict.label}): ${match.verdict.headline}\n` : "";
         const card = [
           `🏏 Umpire's Call — ${match.team1} vs ${match.team2} (${match.date})`,
-          `👑 2x C: ${cap1.playerId} — ${cap1.expectedPoints} pts [${cap1.low}–${cap1.high}]`,
+          `${vLine}👑 2x C: ${cap1.playerId} — ${cap1.expectedPoints} pts [${cap1.low}–${cap1.high}]`,
           `🥈 1.5x VC: ${cap2.playerId} — ${cap2.expectedPoints} pts [${cap2.low}–${cap2.high}]`,
-          `📊 Backtest: ${btModel} vs ${btSeason} Season Avg · ${insightReg}% Small-Sample Trap Rate`,
+          `📊 Backtest: ${btModel} vs ${btSeason} Season Avg · ${insightReg}% Trap Rate`,
         ].join("\n");
         try {
           await navigator.clipboard.writeText(card);
           shareBtn.textContent = "✓ Copied!";
-          setTimeout(() => { shareBtn.textContent = "↗ Share Card"; }, 1600);
+          setTimeout(() => { shareBtn.textContent = "↗ Copy 60s Call"; }, 1600);
         } catch {
           shareBtn.textContent = "Copy blocked";
         }
