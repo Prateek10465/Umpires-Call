@@ -39,17 +39,19 @@
       const s1 = slugifyTeam(m.team1);
       const s2 = slugifyTeam(m.team2);
 
-      // URL slug match (strongest signal on iplt20.com / espncricinfo / cricbuzz)
-      if (urlText.includes(s1)) score += 6;
-      if (urlText.includes(s2)) score += 6;
+      const urlHas1 = urlText.includes(s1) || (s1.includes("bengaluru") && urlText.includes("bangalore"));
+      const urlHas2 = urlText.includes(s2) || (s2.includes("bengaluru") && urlText.includes("bangalore"));
+      const bodyHas1 = bodyText.includes(t1);
+      const bodyHas2 = bodyText.includes(t2);
 
-      // Also check legacy team slug (bangalore vs bengaluru)
-      if (s1.includes("bengaluru") && urlText.includes("bangalore")) score += 6;
-      if (s2.includes("bengaluru") && urlText.includes("bangalore")) score += 6;
+      // URL slug match (strongest signal on iplt20.com / espncricinfo / cricbuzz)
+      if (urlHas1) score += 6;
+      if (urlHas2) score += 6;
+      if (urlHas1 && urlHas2) score += 6; // big bonus for exact pair match!
 
       // Page heading / body team names
-      if (bodyText.includes(t1)) score += 3;
-      if (bodyText.includes(t2)) score += 3;
+      if (bodyHas1) score += 3;
+      if (bodyHas2) score += 3;
 
       // Match date check (e.g. "2026-05-29" -> "29 may 2026" or "may 29")
       if (m.date) {
@@ -62,7 +64,7 @@
           bodyText.includes(`${mName} ${dayNum}, ${yr}`) ||
           bodyText.includes(`${dayNum} ${mName}`)
         ) {
-          score += 10;
+          score += 12;
         }
       }
 
@@ -78,7 +80,7 @@
       }
     });
 
-    return bestScore >= 6 ? bestIdx : 0;
+    return bestScore >= 12 ? bestIdx : 0;
   }
 
   let matchIdx = detectMatchIndex();
