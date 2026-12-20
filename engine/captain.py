@@ -8,9 +8,10 @@ from typing import Any
 
 from engine.config import load_app_config
 from engine.matchups import get_matchup
+from engine.normalize import canonical_venue
 from engine.shrinkage import expected_points_interval, shrink_rate
 
-LEAGUE_AVG_MATCH_POINTS = 38.0
+LEAGUE_AVG_MATCH_POINTS = 51.0
 
 
 @dataclass
@@ -55,6 +56,7 @@ def rank_captains(
     weights = cm_cfg["weights"]
     prior_venue = float(app_cfg["shrinkage"]["prior_matches_venue"])
 
+    c_venue = canonical_venue(venue)
     picks: list[CaptainPick] = []
 
     for player, team in players:
@@ -65,7 +67,7 @@ def rank_captains(
             f"""
             SELECT total, venue
             FROM player_match_points
-            WHERE player = ? {date_clause}
+            WHERE player = ? AND legal_balls >= 180 {date_clause}
             ORDER BY date DESC, match_id DESC
             """,
             params,
@@ -93,8 +95,8 @@ def rank_captains(
                 v_sum += w * val
             recent_form = v_sum / w_sum if w_sum > 0 else career_shrunk
 
-            # Venue adjustment (shrunk toward career_shrunk)
-            venue_totals = [float(r[0]) for r in rows if r[1] == venue]
+            # Venue adjustment (shrunk toward career_shrunk using canonical venue name)
+            venue_totals = [float(r[0]) for r in rows if r[1] == c_venue]
             if venue_totals:
                 venue_shrunk = shrink_rate(
                     sum(venue_totals), len(venue_totals), career_shrunk, prior_venue

@@ -105,7 +105,8 @@ def compute_match_points(
         bowl_runs[bowler] += conceded
         if is_legal:
             bowl_legal_balls[bowler] += 1
-            if total_runs == 0:
+            # Under Dream11 T20 rules, byes and legbyes do not break a bowler's dot ball
+            if runs_bat == 0:
                 bowl_dots[bowler] += 1
 
         ov_key = (innings, int(d["over"]), bowler)

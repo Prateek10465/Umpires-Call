@@ -15,9 +15,10 @@ sys.path.insert(0, str(ROOT_DIR))
 
 from engine.aggregates import ensure_player_match_points
 from engine.config import load_app_config, load_scoring_config
+from engine.normalize import canonical_venue
 from engine.shrinkage import shrink_rate
 
-LEAGUE_AVG_MATCH_POINTS = 38.0
+DEFAULT_LEAGUE_PRIOR = 51.0
 
 
 def run_backtest(
@@ -42,12 +43,14 @@ def run_backtest(
     ).fetchall()
 
     # Load all precomputed player_match_points grouped by match_id
-    pmp_by_match: dict[int, list[tuple[str, float]]] = defaultdict(list)
-    for r in conn.execute("SELECT match_id, player, total FROM player_match_points"):
-        pmp_by_match[int(r[0])].append((r[1], float(r[2])))
+    pmp_by_match: dict[int, list[tuple[str, float, int]]] = defaultdict(list)
+    for r in conn.execute("SELECT match_id, player, total, legal_balls FROM player_match_points"):
+        pmp_by_match[int(r[0])].append((r[1], float(r[2]), int(r[3])))
 
     # Running pre-match history (updated ONLY AFTER each match date batch)
     player_history: dict[str, list[tuple[int, str, float]]] = defaultdict(list)  # player -> [(season, venue, total)]
+    league_sum = 0.0
+    league_count = 0
     rng = random.Random(42)
 
     strategies = ["umpire_model", "season_avg", "career_avg", "random"]
@@ -59,10 +62,11 @@ def run_backtest(
     # Group matches by date so same-day matches never leak into each other
     by_date: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
     for mid, mdate, sy, venue in matches:
-        by_date[mdate].append((int(mid), int(sy), venue))
+        by_date[mdate].append((int(mid), int(sy), canonical_venue(venue)))
 
     for mdate in sorted(by_date.keys()):
         day_matches = by_date[mdate]
+        league_prior = (league_sum / league_count) if league_count >= 50 else DEFAULT_LEAGUE_PRIOR
         # 1. Evaluate all matches on mdate using ONLY history from < mdate
         for mid, sy, venue in day_matches:
             squad_pts = pmp_by_match.get(mid, [])
@@ -70,9 +74,9 @@ def run_backtest(
                 continue
             if sy in target_seasons:
                 eval_matches += 1
-                actual_map = dict(squad_pts)
+                actual_map = {p: pts for p, pts, _ in squad_pts}
                 top3_players = {
-                    p for p, _ in sorted(squad_pts, key=lambda x: x[1], reverse=True)[:3]
+                    p for p, _, _ in sorted(squad_pts, key=lambda x: x[1], reverse=True)[:3]
                 }
 
                 # Score each player under each strategy
@@ -80,18 +84,18 @@ def run_backtest(
                 season_scores: list[tuple[str, float]] = []
                 career_scores: list[tuple[str, float]] = []
 
-                for p, _ in squad_pts:
+                for p, _, _ in squad_pts:
                     hist = player_history.get(p, [])
                     n = len(hist)
                     if n == 0:
-                        model_scores.append((p, LEAGUE_AVG_MATCH_POINTS))
+                        model_scores.append((p, league_prior))
                         season_scores.append((p, 0.0))
                         career_scores.append((p, 0.0))
                         continue
 
                     totals = [h[2] for h in hist]
                     career_mean = sum(totals) / n
-                    career_shrunk = shrink_rate(sum(totals), n, LEAGUE_AVG_MATCH_POINTS, 5.0)
+                    career_shrunk = shrink_rate(sum(totals), n, league_prior, 5.0)
 
                     # Recent form (most recent first)
                     recent_slice = list(reversed(totals[-window:]))
@@ -136,10 +140,13 @@ def run_backtest(
                     if chosen in top3_players:
                         top3_hits[strat] += 1
 
-        # 2. Update history AFTER all matches on mdate are evaluated
+        # 2. Update history AFTER all matches on mdate are evaluated (skip rain-shortened < 180 legal balls)
         for mid, sy, venue in day_matches:
-            for p, pts in pmp_by_match.get(mid, []):
-                player_history[p].append((sy, venue, pts))
+            for p, pts, l_balls in pmp_by_match.get(mid, []):
+                if l_balls >= 180:
+                    player_history[p].append((sy, venue, pts))
+                    league_sum += pts
+                    league_count += 1
 
     summary: dict[str, Any] = {
         "ruleset_version": load_scoring_config()["ruleset_version"],

@@ -30,10 +30,16 @@ Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from bal
 
 | Strategy | Mean Captain Pts | At 2x (Captain) | Top-3 Hit Rate |
 |---|---:|---:|---:|
-| **Umpire's Call (Shrinkage + Recency + Venue)** | **67.64** | **135.28** | **20.16%** |
-| Season Average Baseline | 62.70 | 125.40 | 18.53% |
-| Career Average Baseline | 59.83 | 119.66 | 17.44% |
-| Random Squad Pick | 53.45 | 106.90 | 11.17% |
+| **Umpire's Call (Shrinkage + Recency + Venue)** | **68.29** | **136.58** | **20.71%** |
+| Season Average Baseline | 63.02 | 126.04 | 17.44% |
+| Career Average Baseline | 61.86 | 123.72 | 18.53% |
+| Random Squad Pick | 53.58 | 107.16 | 11.17% |
+
+**Data Audit Improvements (`engine/normalize.py`, `engine/points.py`, `engine/aggregates.py`):**
+- Canonicalized renamed IPL stadiums (e.g. Bangalore/Bengaluru, Feroz Shah Kotla/Arun Jaitley, Motera/Narendra Modi) and franchises so venue samples aren't split.
+- Credited **5,115** bye/legbye legal deliveries as bowler dot balls per Dream11 T20 rules.
+- Replaced hardcoded `38.0` shrinkage prior with the empirical pre-match league mean (`~51.0` pts) and filtered rain-shortened games (`< 180` legal balls) out of recent form.
+- Switched role inference to recent-era (`2023+`) batting/bowling points share, fixing mislabeled veterans (`V Kohli → BAT`, `K Rabada → BWL`, `B Kumar → BWL`, `Mohammed Siraj → BWL`).
 
 **Small-Sample Trap Insight (`python engine/insights.py`):** Across **1,615** batter-bowler pairs with 30+ career balls, **92.6%** of extreme early matchups (`< 12` balls, SR `>= 180` or `<= 80`, `n = 515`) regressed toward the batter's baseline. Empirical-Bayes shrinkage cut out-of-sample strike-rate MAE from **46.5** to **30.3** (**34.8% error reduction**).
 
