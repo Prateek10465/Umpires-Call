@@ -16,8 +16,8 @@
      - Across **1,615 batter-bowler pairs**, **92.6%** of extreme `< 12`-ball samples (`SR ≥ 180` or `≤ 80`) regressed toward baseline; empirical-Bayes shrinkage cuts SR MAE by **34.8%** (`46.5 → 30.3`).
 
 4. **Snowball Twist — One-Minute Experience (30 s):**
-   - Point directly to the **`Clear Lock` / `Slight Edge` / `Close Call`** verdict card above the avatars (`docs/decisions/001-twist-60s-experience.md`): *"The twist asked for value in 60 seconds. Instead of a patch, we added `engine/verdict.py` to turn 295K deliveries into an instant 5-second call, guided through a 2px progress line across our 3 minimal tabs (`Picks → Why Not? → My XI`), ending in a 1-click `↗ Copy 60s Call`."*
-   - Highlight the honest architecture: **26 Clear Locks, 37 Slight Edges, 11 Close Calls** across all 74 IPL 2026 matches, zero API wait, **19/19 passing tests**.
+   - Switch between **`2026-05-29 · RR v GT`** (`Clear Lock` → lands on `Picks` with orange **`↗ Lock & Copy`**) and **`2026-05-24 · DC v KKR`** (`Close Call` → **automatically opens `Why Not?` comparing `KL Rahul vs C Green`**!).
+   - Click **`↗ Lock & Copy`** and point to the real elapsed time badge (**`✓ Locked in Xs`**): *"The twist didn't just change the copy—`engine/verdict.py` drives the actual flow so you finish in seconds. 26 Clear Locks, 37 Slight Edges, 11 Close Calls across all 74 IPL 2026 matches, 19/19 tests passing."*
 
 5. **Limitations & Next Steps (20 s):**
    - Direct-hit vs indirect run-out approximation (`+6`), no credit/ownership % in dataset, unverified scoring variants flagged transparently, remote headshot SVG fallback.
