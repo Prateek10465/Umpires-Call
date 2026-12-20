@@ -14,7 +14,8 @@
 - **AI & Voice:** Grounded number-validated LLM explainer + deterministic offline template fallback + cached ElevenLabs TTS
 
 ## How Format (and Twist) Shaped the Design
-- **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact `324 KB` JSON bundle (`extension/data/copilot_bundle.json`) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
+- **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact `442 KB` JSON bundle (`extension/data/copilot_bundle.json`) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
+- **Off-Season Replay → IPL 2027 Ready:** Because IPL 2027 starts in ~3–4 months (late March 2027), the extension ships 12 completed IPL 2026 matches (all 10 franchises) with **Predicted vs. Actual** verification on `iplt20.com` archives. When IPL 2027 begins, rerunning `python pipeline/build_data.py && python pipeline/export_bundle.py` updates the same live-site extension with zero UI changes.
 - **Snowball Twist:** *(To be documented after the 12:45 PM IST twist reveal in `docs/decisions/`.)*
 
 ## Key Features
