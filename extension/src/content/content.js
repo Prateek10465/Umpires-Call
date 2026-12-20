@@ -631,12 +631,14 @@
               <div class="av-wrap">
                 <div class="av" style="padding:2px;background:${teamRingColor(cap1.team)}">${playerAvatarHtml(cap1.playerId, cap1.team)}<span class="av-tag c">2x C</span></div>
                 <div class="av-name">${cap1.playerId}</div>
-                <div class="av-pts">${cap1.expectedPoints} pts${cap1.actualPoints !== undefined ? ` <span style="color:#2b7a2b;font-weight:700">(${cap1.actualPoints})</span>` : ""}</div>
+                <div class="av-pts">${cap1.expectedPoints} pts</div>
+                ${cap1.actualPoints !== undefined ? `<div style="font-size:9.5px;color:#2b7a2b;font-weight:700" title="Actual fantasy points scored in this completed match">Actual: ${cap1.actualPoints}</div>` : ""}
               </div>
               <div class="av-wrap">
                 <div class="av" style="padding:2px;background:${teamRingColor(cap2.team)}">${playerAvatarHtml(cap2.playerId, cap2.team)}<span class="av-tag vc">1.5x VC</span></div>
                 <div class="av-name">${cap2.playerId}</div>
-                <div class="av-pts">${cap2.expectedPoints} pts${cap2.actualPoints !== undefined ? ` <span style="color:#2b7a2b;font-weight:700">(${cap2.actualPoints})</span>` : ""}</div>
+                <div class="av-pts">${cap2.expectedPoints} pts</div>
+                ${cap2.actualPoints !== undefined ? `<div style="font-size:9.5px;color:#2b7a2b;font-weight:700" title="Actual fantasy points scored in this completed match">Actual: ${cap2.actualPoints}</div>` : ""}
               </div>
             </div>
           ` : ""}
