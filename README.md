@@ -24,6 +24,20 @@
 
 ## Live Extension Screenshots
 
+### Post-Twist: One-Minute Experience (`final` tag)
+
+| `LOCK IT` Card (`+12.4 pts` edge) | `✓ Locked in 25s` + Auto-Pick `My XI (11/11)` |
+|---|---|
+| ![LOCK IT 60s Verdict Card](docs/screenshots/twist-lock-it.png) | ![Locked in 25s and My XI](docs/screenshots/twist-locked-25s-xi.png) |
+
+| Safe (Floor) | Balanced (Expected) | Upside (Ceiling) |
+|---|---|---|
+| ![Safe Mode — Floor](docs/screenshots/mode-safe.png) | ![Balanced Mode — Expected](docs/screenshots/mode-balanced.png) | ![Upside Mode — Ceiling](docs/screenshots/mode-upside.png) |
+
+![Pitch Preview — Upside XI (1326.8 pts)](docs/screenshots/twist-pitch-view-upside.jpg)
+
+### Live `iplt20.com` Archive Overlay
+
 | Live `iplt20.com` Final (`GT vs RCB`) | Hover Popover (`Actual` inside Interval) |
 |---|---|
 | ![IPL 2026 Final Overlay](docs/screenshots/iplt20-final-overlay.jpg) | ![Hover Matchup Popover](docs/screenshots/iplt20-hover-popover.jpg) |
