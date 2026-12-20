@@ -116,6 +116,40 @@
       letter-spacing: .08em;
       text-transform: uppercase;
     }
+    .metadata-bar {
+      max-width: 1120px;
+      margin: 12px auto 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #e8ece8;
+      border-radius: 10px;
+      background: #fff;
+    }
+    .metadata-copy { min-width: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .metadata-copy strong { color: var(--ink); }
+    .metadata-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .metadata-actions button, .metadata-upload-label {
+      min-height: 31px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--green-dark);
+      font: inherit;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .metadata-actions button:hover, .metadata-upload-label:hover { border-color: #9bb9a5; background: #f6faf7; }
+    .metadata-upload-label input { display: none; }
+    .metadata-status { max-width: 210px; color: var(--muted); font-size: 9px; }
+    .metadata-status[data-state="error"] { color: #a64c27; }
+    .metadata-status[data-state="loaded"] { color: var(--green); }
 
     .main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 126px; }
     .section-heading {
@@ -245,6 +279,7 @@
       font-weight: 850;
       text-align: center;
     }
+    .credit-tag { color: #78847c; font-size: 9px; font-weight: 750; white-space: nowrap; }
     .pick-btn {
       min-width: 61px;
       height: 27px;
@@ -513,11 +548,13 @@
       backdrop-filter: blur(12px);
     }
     .dock-inner { max-width: 1072px; margin: auto; display: flex; align-items: center; gap: 22px; }
-    .dock-progress { min-width: 152px; }
+    .dock-progress { min-width: 205px; }
     .dock-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 10px; font-weight: 800; }
     .dock-label span:last-child { color: var(--muted); font-weight: 700; }
     .progress-track { height: 5px; overflow: hidden; border-radius: 9px; background: #edf1ed; }
     .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--green); transition: width .2s ease; }
+    .selection-guidance { min-height: 14px; margin-top: 5px; color: var(--green-dark); font-size: 9px; font-weight: 700; line-height: 1.4; }
+    .credit-summary { min-height: 12px; margin-top: 2px; color: var(--muted); font-size: 9px; }
     .role-progress { flex: 1; display: flex; align-items: center; justify-content: center; gap: 18px; }
     .role-progress-item { display: flex; align-items: center; gap: 5px; color: #77847c; font-size: 10px; }
     .role-progress-item strong { color: var(--ink); font-size: 11px; }
@@ -532,6 +569,9 @@
       .reset-btn { padding: 7px 9px; }
       .match-inner { align-items: flex-start; flex-direction: column; padding: 21px 16px 23px; gap: 13px; }
       .match-status { font-size: 9px; }
+      .metadata-bar { margin: 10px 14px 0; align-items: flex-start; flex-direction: column; }
+      .metadata-actions { width: 100%; flex-wrap: wrap; }
+      .metadata-status { max-width: none; flex-basis: 100%; }
       .main { padding: 20px 14px 120px; }
       .section-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
       .view-switch { align-self: stretch; }
@@ -588,7 +628,21 @@
         <div class="match-teams">Gujarat Titans <span aria-hidden="true">vs</span> Royal Challengers Bengaluru</div>
         <div class="match-meta">Narendra Modi Stadium, Ahmedabad <span aria-hidden="true">·</span> 31 May 2026</div>
       </div>
-      <div class="match-status">Playing squads confirmed</div>
+      <div class="match-status">Archive replay · not live</div>
+    </div>
+  </section>
+
+  <section class="metadata-bar" aria-label="Contest data and rules">
+    <div class="metadata-copy">
+      <strong>Historical demo replay.</strong> The sample roster and roles are illustrative, not official playing-XI or fantasy-provider data.
+      Import a complete contest JSON to apply provider roles, credits, and selection limits. Files stay in this browser tab.
+    </div>
+    <div class="metadata-actions">
+      <button id="download-metadata-template" type="button">Download JSON template</button>
+      <label class="metadata-upload-label" for="metadata-upload">Import contest JSON
+        <input id="metadata-upload" type="file" accept=".json,application/json" />
+      </label>
+      <span class="metadata-status" id="metadata-status" role="status" aria-live="polite">Using illustrative demo roles; no credit cap.</span>
     </div>
   </section>
 
@@ -689,6 +743,8 @@
         <div class="progress-track" role="progressbar" aria-label="Team selection progress" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
+        <div class="selection-guidance" id="selection-guidance" role="status" aria-live="polite">Pick 11 players to build a valid XI.</div>
+        <div class="credit-summary" id="credit-summary">Credit validation is off until contest data is imported.</div>
       </div>
       <div class="role-progress" aria-label="Role selection counts">
         <div class="role-progress-item" data-role-progress="WK"><strong>0/1</strong> WK</div>
@@ -728,31 +784,80 @@
       { name: "Rasikh Salam", initials: "RS", role: "BWL", team: "RCB" }
     ];
 
-    const roleLimits = {
+    const defaultRoleLimits = {
       WK: { min: 1, max: 4 },
       BAT: { min: 3, max: 6 },
       AR: { min: 1, max: 4 },
       BWL: { min: 3, max: 6 }
     };
+    let roleLimits = JSON.parse(JSON.stringify(defaultRoleLimits));
+    let maxPlayersPerTeam = 7;
+    let creditCap = null;
+    let importedMetadata = null;
     const selected = new Set();
     let activeRole = "ALL";
     let searchTerm = "";
     let captainIndex = "";
     let viceCaptainIndex = "";
 
+    function metadataKey(name, team) {
+      const teamName = String(team).trim().toLowerCase();
+      const abbreviations = {
+        "gujarat titans": "gt", "gt": "gt",
+        "royal challengers bengaluru": "rcb", "royal challengers bangalore": "rcb", "rcb": "rcb",
+        "rajasthan royals": "rr", "rr": "rr",
+        "sunrisers hyderabad": "srh", "srh": "srh",
+        "punjab kings": "pbks", "pbks": "pbks",
+        "delhi capitals": "dc", "dc": "dc",
+        "kolkata knight riders": "kkr", "kkr": "kkr",
+        "mumbai indians": "mi", "mi": "mi",
+        "chennai super kings": "csk", "csk": "csk",
+        "lucknow super giants": "lsg", "lsg": "lsg"
+      };
+      return (abbreviations[teamName] || teamName) + "::" + String(name).trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function getPlayerMetadata(player) {
+      return importedMetadata?.playersByKey.get(metadataKey(player.name, player.team)) || null;
+    }
+
+    function getPlayerRole(player) {
+      return getPlayerMetadata(player)?.role || player.role;
+    }
+
+    function getPlayerCredits(player) {
+      const value = getPlayerMetadata(player)?.credits;
+      return Number.isFinite(value) ? value : null;
+    }
+
+    function selectedCreditTotal(indices) {
+      let total = 0;
+      for (const index of indices) {
+        const credits = getPlayerCredits(players[index]);
+        if (credits === null) return null;
+        total += credits;
+      }
+      return total;
+    }
+
     function renderPlayers() {
       const lists = { GT: document.getElementById("gt-list"), RCB: document.getElementById("rcb-list") };
       Object.values(lists).forEach(list => { list.innerHTML = ""; });
       players.forEach((player, index) => {
+        const role = getPlayerRole(player);
+        const credits = getPlayerCredits(player);
         const row = document.createElement("div");
         row.className = "player-item";
-        row.dataset.role = player.role;
+        row.dataset.role = role;
         row.dataset.team = player.team;
+        row.dataset.playerName = player.name;
         row.dataset.playerIndex = String(index);
+        row.dataset.credits = credits === null ? "" : String(credits);
         row.innerHTML =
           '<div class="p-left"><div class="avatar" aria-hidden="true">' + player.initials + '</div>' +
           '<span class="player-name"></span></div>' +
-          '<div class="p-right"><span class="role-tag">' + player.role + '</span>' +
+          '<div class="p-right"><span class="role-tag">' + role + '</span>' +
+          '<span class="credit-tag"' + (credits === null ? ' hidden' : '') + '>' + (credits === null ? '' : credits.toFixed(1)) + '</span>' +
           '<button class="pick-btn" type="button" aria-pressed="false">+ Pick</button></div>';
         row.querySelector(".player-name").textContent = player.name;
         lists[player.team].appendChild(row);
@@ -763,15 +868,126 @@
 
     function currentRoleCounts() {
       const counts = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
-      selected.forEach(index => { counts[players[index].role] += 1; });
+      selected.forEach(index => { counts[getPlayerRole(players[index])] += 1; });
       return counts;
+    }
+
+    function currentRosterRows() {
+      return [...document.querySelectorAll(".player-item")].filter(row => row.dataset.role);
+    }
+
+    function validateContestMetadata(data) {
+      if (!data || data.formatVersion !== 1 || !data.rules || !Array.isArray(data.players)) {
+        throw new Error("Expected formatVersion 1 with rules and a players array.");
+      }
+      const rules = data.rules;
+      const parsedCap = Number(rules.creditCap);
+      const parsedTeamLimit = Number(rules.maxPlayersPerTeam);
+      if (!Number.isFinite(parsedCap) || parsedCap <= 0) {
+        throw new Error("rules.creditCap must be a positive number.");
+      }
+      if (!Number.isInteger(parsedTeamLimit) || parsedTeamLimit < 1 || parsedTeamLimit > 11) {
+        throw new Error("rules.maxPlayersPerTeam must be an integer from 1 to 11.");
+      }
+      if (!rules.roles || typeof rules.roles !== "object") {
+        throw new Error("rules.roles must define WK, BAT, AR, and BWL limits.");
+      }
+      const parsedRoles = {};
+      for (const role of Object.keys(defaultRoleLimits)) {
+        const limits = rules.roles[role];
+        const minimum = Number(limits?.min);
+        const maximum = Number(limits?.max);
+        if (!Number.isInteger(minimum) || !Number.isInteger(maximum) || minimum < 0 || maximum < minimum || maximum > 11) {
+          throw new Error("Invalid min/max limits for " + role + ".");
+        }
+        parsedRoles[role] = { min: minimum, max: maximum };
+      }
+      const minimumTotal = Object.values(parsedRoles).reduce((sum, limit) => sum + limit.min, 0);
+      const maximumTotal = Object.values(parsedRoles).reduce((sum, limit) => sum + limit.max, 0);
+      if (minimumTotal > 11 || maximumTotal < 11) {
+        throw new Error("Role limits must allow a team of 11 players.");
+      }
+
+      const currentRows = currentRosterRows();
+      const expected = new Set(currentRows.map(row => metadataKey(
+        row.querySelector(".player-name")?.textContent || row.dataset.playerName,
+        row.dataset.team
+      )));
+      const imported = new Map();
+      for (const player of data.players) {
+        const name = String(player?.name || "").trim();
+        const team = String(player?.team || "").trim();
+        const role = String(player?.role || "").trim().toUpperCase();
+        const credits = Number(player?.credits);
+        const key = metadataKey(name, team);
+        if (!name || !team || !expected.has(key)) {
+          throw new Error("Roster entry does not match a player and team on this page: " + (name || "(blank name)") + ".");
+        }
+        if (imported.has(key)) throw new Error("Duplicate roster entry for " + name + ".");
+        if (!Object.prototype.hasOwnProperty.call(parsedRoles, role)) {
+          throw new Error("Invalid role for " + name + ". Use WK, BAT, AR, or BWL.");
+        }
+        if (!Number.isFinite(credits) || credits <= 0 || credits > parsedCap) {
+          throw new Error("Credits for " + name + " must be positive and no greater than the cap.");
+        }
+        imported.set(key, { name, team, role, credits });
+      }
+      if (imported.size !== expected.size || [...expected].some(key => !imported.has(key))) {
+        throw new Error("Import must include every player currently shown in the match roster.");
+      }
+      const roleAvailability = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+      imported.forEach(player => { roleAvailability[player.role] += 1; });
+      const unavailableRoles = Object.keys(parsedRoles).filter(role => roleAvailability[role] < parsedRoles[role].min);
+      if (unavailableRoles.length) {
+        throw new Error("Roster cannot meet the imported minimum for " + unavailableRoles.join(", ") + ".");
+      }
+      return {
+        formatVersion: 1,
+        rules: { creditCap: parsedCap, maxPlayersPerTeam: parsedTeamLimit, roles: parsedRoles },
+        players: [...imported.values()],
+        playersByKey: imported
+      };
+    }
+
+    function applyImportedMetadataToRoster() {
+      if (!importedMetadata) return;
+      currentRosterRows().forEach(row => {
+        const name = row.querySelector(".player-name")?.textContent || row.dataset.playerName || "";
+        const player = importedMetadata.playersByKey.get(metadataKey(name, row.dataset.team));
+        if (!player) return;
+        row.dataset.role = player.role;
+        row.dataset.credits = String(player.credits);
+        const roleTag = row.querySelector(".role-tag");
+        if (roleTag) roleTag.textContent = player.role;
+        let creditTag = row.querySelector(".credit-tag");
+        if (!creditTag) {
+          creditTag = document.createElement("span");
+          creditTag.className = "credit-tag";
+          row.querySelector(".p-right")?.appendChild(creditTag);
+        }
+        creditTag.textContent = player.credits.toFixed(1);
+        creditTag.hidden = false;
+      });
+    }
+
+    function publishContestMetadata() {
+      if (importedMetadata) {
+        document.documentElement.dataset.ucContestMetadata = JSON.stringify({
+          formatVersion: importedMetadata.formatVersion,
+          rules: importedMetadata.rules,
+          players: importedMetadata.players
+        });
+      } else {
+        delete document.documentElement.dataset.ucContestMetadata;
+      }
+      window.dispatchEvent(new Event("umpires-call:contest-metadata-changed"));
     }
 
     function renderPitch() {
       Object.keys(roleLimits).forEach(role => {
         const container = document.querySelector('[data-pitch-role="' + role + '"] .pitch-players');
         container.innerHTML = "";
-        Array.from(selected).filter(index => players[index].role === role).forEach(index => {
+        Array.from(selected).filter(index => getPlayerRole(players[index]) === role).forEach(index => {
           const player = players[index];
           const card = document.createElement("div");
           card.className = "pitch-player";
@@ -800,7 +1016,7 @@
 
           const teamName = document.createElement("div");
           teamName.className = "pitch-team-name";
-          teamName.textContent = player.team + " · " + player.role;
+          teamName.textContent = player.team + " · " + getPlayerRole(player);
           card.appendChild(teamName);
           container.appendChild(card);
         });
@@ -826,23 +1042,6 @@
     }
 
     function updateCounts() {
-      const roleCounts = currentRoleCounts();
-      const count = selected.size;
-      document.getElementById("sel-count").textContent = String(count);
-      document.getElementById("progress-label").textContent = count + " of 11 picked";
-      document.getElementById("progress-fill").style.width = (count / 11 * 100) + "%";
-      document.querySelector(".progress-track").setAttribute("aria-valuenow", String(count));
-
-      ["GT", "RCB"].forEach(team => {
-        const teamCount = Array.from(selected).filter(index => players[index].team === team).length;
-        const teamCountNode = document.querySelector('[data-team-count="' + team + '"]');
-        if (teamCountNode) teamCountNode.textContent = String(teamCount);
-      });
-      Object.keys(roleLimits).forEach(role => {
-        const item = document.querySelector('[data-role-progress="' + role + '"]');
-        item.querySelector("strong").textContent = roleCounts[role] + "/" + roleLimits[role].min;
-        item.classList.toggle("complete", roleCounts[role] >= roleLimits[role].min);
-      });
       document.querySelectorAll(".player-item").forEach(row => {
         const isSelected = selected.has(Number(row.dataset.playerIndex));
         row.classList.toggle("selected", isSelected);
@@ -850,11 +1049,6 @@
         button.textContent = isSelected ? "Picked" : "+ Pick";
         button.setAttribute("aria-pressed", String(isSelected));
       });
-
-      const ready = count === 11 && Object.keys(roleLimits).every(role => roleCounts[role] >= roleLimits[role].min);
-      const reviewButton = document.getElementById("review-btn");
-      reviewButton.disabled = !ready;
-      reviewButton.textContent = ready ? "Review your XI" : "Pick 11 to continue";
       renderPitch();
       syncFooterFromRoster();
     }
@@ -865,11 +1059,20 @@
       const roleCounts = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
       const availableRoles = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
       const teamCounts = new Map();
+      let totalCredits = 0;
+      let missingCredits = false;
       rows.forEach(row => {
-        availableRoles[row.dataset.role] += 1;
+        if (Object.prototype.hasOwnProperty.call(availableRoles, row.dataset.role)) {
+          availableRoles[row.dataset.role] += 1;
+        }
         if (row.classList.contains("selected")) {
-          roleCounts[row.dataset.role] += 1;
+          if (Object.prototype.hasOwnProperty.call(roleCounts, row.dataset.role)) {
+            roleCounts[row.dataset.role] += 1;
+          }
           teamCounts.set(row.dataset.team, (teamCounts.get(row.dataset.team) || 0) + 1);
+          const credit = Number(row.dataset.credits);
+          if (Number.isFinite(credit) && row.dataset.credits !== "") totalCredits += credit;
+          else if (creditCap !== null) missingCredits = true;
         }
       });
 
@@ -883,24 +1086,149 @@
       });
 
       Object.keys(roleLimits).forEach(role => {
-        const minimum = Math.min(roleLimits[role].min, availableRoles[role]);
+        const minimum = importedMetadata ? roleLimits[role].min : Math.min(roleLimits[role].min, availableRoles[role]);
         const progress = document.querySelector('[data-role-progress="' + role + '"]');
         progress.querySelector("strong").textContent = roleCounts[role] + "/" + minimum;
         progress.classList.toggle("complete", roleCounts[role] >= minimum);
       });
 
       const rolesReady = Object.keys(roleLimits).every(role => {
-        const minimum = Math.min(roleLimits[role].min, availableRoles[role]);
+        const minimum = importedMetadata ? roleLimits[role].min : Math.min(roleLimits[role].min, availableRoles[role]);
         return roleCounts[role] >= minimum && roleCounts[role] <= roleLimits[role].max;
       });
-      const teamsReady = Array.from(teamCounts.values()).every(teamCount => teamCount <= 7);
-      const ready = count === 11 && rolesReady && teamsReady;
+      const teamsReady = Array.from(teamCounts.values()).every(teamCount => teamCount <= maxPlayersPerTeam);
+      const creditsReady = creditCap === null || (!missingCredits && totalCredits <= creditCap);
+      const ready = count === 11 && rolesReady && teamsReady && creditsReady;
+      const creditSummary = document.getElementById("credit-summary");
+      creditSummary.textContent = creditCap === null
+        ? "Credit cap off · import contest data to validate credits."
+        : missingCredits
+          ? "Credits: missing metadata for one or more selected players."
+          : "Credits: " + totalCredits.toFixed(1) + " / " + creditCap;
+
+      const guidance = document.getElementById("selection-guidance");
+      if (count === 10) {
+        const completionOptions = rows.filter(row => {
+          if (row.classList.contains("selected")) return false;
+          const simulated = [...pickedRows, row];
+          const simulatedRoles = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+          const simulatedTeams = new Map();
+          let simulatedCredits = 0;
+          let hasMissingCredit = false;
+          simulated.forEach(pick => {
+            if (Object.prototype.hasOwnProperty.call(simulatedRoles, pick.dataset.role)) {
+              simulatedRoles[pick.dataset.role] += 1;
+            }
+            simulatedTeams.set(pick.dataset.team, (simulatedTeams.get(pick.dataset.team) || 0) + 1);
+            const credit = Number(pick.dataset.credits);
+            if (Number.isFinite(credit) && pick.dataset.credits !== "") simulatedCredits += credit;
+            else if (creditCap !== null) hasMissingCredit = true;
+          });
+          const rolesMatch = Object.keys(roleLimits).every(role => {
+            const minimum = importedMetadata ? roleLimits[role].min : Math.min(roleLimits[role].min, availableRoles[role]);
+            return simulatedRoles[role] >= minimum && simulatedRoles[role] <= roleLimits[role].max;
+          });
+          return rolesMatch &&
+            Array.from(simulatedTeams.values()).every(teamCount => teamCount <= maxPlayersPerTeam) &&
+            (creditCap === null || (!hasMissingCredit && simulatedCredits <= creditCap));
+        }).map(row => row.querySelector(".player-name")?.textContent || "").filter(Boolean);
+        guidance.textContent = completionOptions.length
+          ? "One player needed. Valid final picks: " + completionOptions.slice(0, 3).join(", ") + (completionOptions.length > 3 ? "…" : "")
+          : "No available player completes this XI under the current rules. Remove a pick or review your imported data.";
+      } else if (count < 11) {
+        guidance.textContent = (11 - count) + " players needed to complete your XI.";
+      } else if (!rolesReady) {
+        const missing = Object.keys(roleLimits).filter(role => roleCounts[role] < roleLimits[role].min);
+        guidance.textContent = "XI has 11 players; replace picks to meet: " + missing.join(", ") + ".";
+      } else if (!creditsReady) {
+        guidance.textContent = missingCredits
+          ? "XI has 11 players, but some selected players have no imported credit value."
+          : "XI exceeds the credit cap. Replace one or more picks.";
+      } else if (!teamsReady) {
+        guidance.textContent = "XI exceeds the per-team limit. Replace one or more picks.";
+      } else {
+        guidance.textContent = "XI complete. Review your picks before continuing.";
+      }
+
       const reviewButton = document.getElementById("review-btn");
       reviewButton.disabled = !ready;
-      reviewButton.textContent = ready ? "Review your XI" : "Pick 11 to continue";
+      reviewButton.textContent = ready
+        ? "Review your XI"
+        : count === 10
+          ? "Pick 1 of " + (rows.filter(row => !row.classList.contains("selected")).length) + " options"
+          : count < 11
+            ? "Pick " + (11 - count) + " more"
+            : "Fix XI constraints";
     }
 
     window.addEventListener("umpires-call:lineup-change", syncFooterFromRoster);
+    window.addEventListener("umpires-call:roster-rendered", () => {
+      applyImportedMetadataToRoster();
+      syncFooterFromRoster();
+      if (importedMetadata) {
+        const missing = currentRosterRows().filter(row => {
+          const name = row.querySelector(".player-name")?.textContent || row.dataset.playerName || "";
+          return !importedMetadata.playersByKey.has(metadataKey(name, row.dataset.team));
+        }).length;
+        const status = document.getElementById("metadata-status");
+        status.dataset.state = missing ? "error" : "loaded";
+        status.textContent = missing
+          ? "Imported file does not cover " + missing + " players in this fixture; import its complete roster."
+          : "Imported " + importedMetadata.players.length + " players · cap " + creditCap + " credits.";
+      }
+    });
+
+    document.getElementById("download-metadata-template").addEventListener("click", () => {
+      const template = {
+        formatVersion: 1,
+        rules: {
+          creditCap: 100,
+          maxPlayersPerTeam: 7,
+          roles: roleLimits
+        },
+        players: currentRosterRows().map(row => ({
+          name: row.querySelector(".player-name")?.textContent || "",
+          team: row.dataset.team,
+          role: row.dataset.role,
+          credits: null
+        }))
+      };
+      const file = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "contest-metadata-template.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("metadata-upload").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const status = document.getElementById("metadata-status");
+      try {
+        const parsed = JSON.parse(await file.text());
+        const validated = validateContestMetadata(parsed);
+        importedMetadata = validated;
+        roleLimits = validated.rules.roles;
+        maxPlayersPerTeam = validated.rules.maxPlayersPerTeam;
+        creditCap = validated.rules.creditCap;
+        publishContestMetadata();
+        const staticRoster = currentRosterRows().every(row => row.dataset.playerIndex !== undefined);
+        if (staticRoster) renderPlayers();
+        else {
+          applyImportedMetadataToRoster();
+          syncFooterFromRoster();
+        }
+        status.dataset.state = "loaded";
+        status.textContent = "Imported " + validated.players.length + " players · cap " + creditCap + " credits.";
+      } catch (error) {
+        status.dataset.state = "error";
+        status.textContent = "Import failed: " + error.message;
+      } finally {
+        event.target.value = "";
+      }
+    });
 
     function applyFilters() {
       const visibleCounts = { ALL: 0, WK: 0, BAT: 0, AR: 0, BWL: 0 };
@@ -947,17 +1275,28 @@
         selected.delete(index);
       } else {
         const teamCount = Array.from(selected).filter(pick => players[pick].team === player.team).length;
-        const roleCount = currentRoleCounts()[player.role];
+        const role = getPlayerRole(player);
+        const roleCount = currentRoleCounts()[role];
         if (selected.size >= 11) {
           notice.textContent = "Your XI is full. Remove a player before making another pick.";
           return;
         }
-        if (teamCount >= 7) {
-          notice.textContent = "You can pick no more than 7 players from one team.";
+        if (teamCount >= maxPlayersPerTeam) {
+          notice.textContent = "You can pick no more than " + maxPlayersPerTeam + " players from one team.";
           return;
         }
-        if (roleCount >= roleLimits[player.role].max) {
-          notice.textContent = "Your XI has reached the maximum for " + player.role + ".";
+        if (roleCount >= roleLimits[role].max) {
+          notice.textContent = "Your XI has reached the maximum for " + role + ".";
+          return;
+        }
+        const playerCredits = getPlayerCredits(player);
+        const currentCredits = selectedCreditTotal(selected);
+        if (creditCap !== null && playerCredits === null) {
+          notice.textContent = "Imported credits are missing for " + player.name + ". Update the contest file before picking this player.";
+          return;
+        }
+        if (creditCap !== null && currentCredits + playerCredits > creditCap) {
+          notice.textContent = "This pick would exceed the " + creditCap + " credit cap.";
           return;
         }
         selected.add(index);

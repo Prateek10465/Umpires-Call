@@ -58,7 +58,7 @@ One row per ball bowled.
 ## Known Data Caveats & Processing Rules
 
 1. **No external player IDs:** The raw CSVs contain player names (`V Kohli`) without Cricsheet hex IDs or Cricinfo keys. We use a normalized slug/canonical name as `player_id` and maintain an alias mapping for browser page matching.
-2. **No player roles or credits:** Roles (`WK`/`BAT`/`AR`/`BWL`) and Dream11 credits are not present in the dataset. Roles are inferred heuristically from historical ball-by-ball participation (balls faced, overs bowled, stumpings) where needed, and credit-cap optimization is omitted unless provided by a page.
+2. **No player roles or credits:** Roles (`WK`/`BAT`/`AR`/`BWL`) and provider credits are not present in the dataset. Roles are inferred heuristically from historical ball-by-ball participation (balls faced, overs bowled, stumpings) where needed. The mock accepts a complete local contest JSON to override roles and credits and set contest limits; no provider metadata feed is currently integrated.
 3. **Direct-hit vs indirect run-outs:** `deliveries.csv` lists at most one `fielder` per `run out` and does not indicate direct hits. All run-outs are scored using the indirect run-out value (`+6`), documented in `config/scoring.json`.
 4. **Super overs:** `innings > 2` (175 deliveries) are excluded from fantasy points, aggregates, and matchups per Dream11 rules.
 5. **Franchise & venue renames:** Historical team names (e.g. `Royal Challengers Bangalore` -> `Royal Challengers Bengaluru`) and venue variants are preserved in raw tables and normalized via lookup where appropriate.

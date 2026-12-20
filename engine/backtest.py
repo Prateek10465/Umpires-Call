@@ -16,9 +16,32 @@ sys.path.insert(0, str(ROOT_DIR))
 from engine.aggregates import ensure_player_match_points
 from engine.config import load_app_config, load_scoring_config
 from engine.normalize import canonical_venue
-from engine.shrinkage import shrink_rate
+from engine.shrinkage import expected_points_interval, shrink_rate
 
 DEFAULT_LEAGUE_PRIOR = 51.0
+BOOTSTRAP_ITERATIONS = 2000
+
+
+def _bootstrap_mean_ci(values: list[float], seed: int, digits: int = 2) -> dict[str, float]:
+    """Return a deterministic percentile 95% bootstrap interval for a sample mean."""
+    if not values:
+        return {"low": 0.0, "high": 0.0}
+    if len(values) == 1:
+        value = round(float(values[0]), digits)
+        return {"low": value, "high": value}
+
+    rng = random.Random(seed)
+    sample_size = len(values)
+    means = sorted(
+        sum(values[rng.randrange(sample_size)] for _ in range(sample_size)) / sample_size
+        for _ in range(BOOTSTRAP_ITERATIONS)
+    )
+    lower_idx = int((BOOTSTRAP_ITERATIONS - 1) * 0.025)
+    upper_idx = int((BOOTSTRAP_ITERATIONS - 1) * 0.975)
+    return {
+        "low": round(means[lower_idx], digits),
+        "high": round(means[upper_idx], digits),
+    }
 
 
 def run_backtest(
@@ -53,11 +76,21 @@ def run_backtest(
     league_count = 0
     rng = random.Random(42)
 
-    strategies = ["umpire_model", "season_avg", "career_avg", "random"]
+    strategies = [
+        "umpire_model",
+        "season_avg",
+        "career_avg",
+        "random",
+        "no_recent_form",
+        "no_venue_adjustment",
+        "no_empirical_bayes_shrinkage",
+    ]
     realized_pts: dict[str, list[float]] = {s: [] for s in strategies}
+    realized_top3: dict[str, list[float]] = {s: [] for s in strategies}
     top3_hits: dict[str, int] = {s: 0 for s in strategies}
     eval_matches = 0
     per_season: dict[int, dict[str, list[float]]] = defaultdict(lambda: {s: [] for s in strategies})
+    interval_observations: list[tuple[float, float, float, int]] = []
 
     # Group matches by date so same-day matches never leak into each other
     by_date: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
@@ -83,12 +116,20 @@ def run_backtest(
                 model_scores: list[tuple[str, float]] = []
                 season_scores: list[tuple[str, float]] = []
                 career_scores: list[tuple[str, float]] = []
+                no_recent_scores: list[tuple[str, float]] = []
+                no_venue_scores: list[tuple[str, float]] = []
+                no_shrinkage_scores: list[tuple[str, float]] = []
+                model_intervals: dict[str, tuple[float, float, int]] = {}
 
                 for p, _, _ in squad_pts:
                     hist = player_history.get(p, [])
                     n = len(hist)
                     if n == 0:
                         model_scores.append((p, league_prior))
+                        no_recent_scores.append((p, league_prior))
+                        no_venue_scores.append((p, league_prior))
+                        no_shrinkage_scores.append((p, league_prior))
+                        model_intervals[p] = (*expected_points_interval(league_prior, 26.0, 0), 0)
                         season_scores.append((p, 0.0))
                         career_scores.append((p, 0.0))
                         continue
@@ -96,6 +137,11 @@ def run_backtest(
                     totals = [h[2] for h in hist]
                     career_mean = sum(totals) / n
                     career_shrunk = shrink_rate(sum(totals), n, league_prior, 5.0)
+                    if n > 1:
+                        variance = sum((value - career_mean) ** 2 for value in totals) / (n - 1)
+                        std_points = math.sqrt(variance)
+                    else:
+                        std_points = 26.0
 
                     # Recent form (most recent first)
                     recent_slice = list(reversed(totals[-window:]))
@@ -109,6 +155,7 @@ def run_backtest(
 
                     # Venue adjustment
                     v_totals = [h[2] for h in hist if h[1] == venue]
+                    venue_mean = sum(v_totals) / len(v_totals) if v_totals else career_mean
                     if v_totals:
                         v_shrunk = shrink_rate(sum(v_totals), len(v_totals), career_shrunk, prior_venue)
                         v_adj = v_shrunk - career_shrunk
@@ -121,6 +168,23 @@ def run_backtest(
                         + weights["venue_adjustment"] * (career_shrunk + v_adj)
                     )
                     model_scores.append((p, m_score))
+                    no_recent_scores.append((
+                        p,
+                        weights["career_baseline"] * career_shrunk
+                        + weights["venue_adjustment"] * (career_shrunk + v_adj),
+                    ))
+                    no_venue_scores.append((
+                        p,
+                        weights["recent_form"] * recent_form
+                        + (weights["career_baseline"] + weights["venue_adjustment"]) * career_shrunk,
+                    ))
+                    no_shrinkage_scores.append((
+                        p,
+                        weights["recent_form"] * recent_form
+                        + weights["career_baseline"] * career_mean
+                        + weights["venue_adjustment"] * venue_mean,
+                    ))
+                    model_intervals[p] = (*expected_points_interval(m_score, std_points, n), n)
 
                     s_totals = [h[2] for h in hist if h[0] == sy]
                     s_avg = (sum(s_totals) / len(s_totals)) if s_totals else career_mean
@@ -132,13 +196,26 @@ def run_backtest(
                     "season_avg": max(season_scores, key=lambda x: x[1])[0],
                     "career_avg": max(career_scores, key=lambda x: x[1])[0],
                     "random": rng.choice(squad_pts)[0],
+                    "no_recent_form": max(no_recent_scores, key=lambda x: x[1])[0],
+                    "no_venue_adjustment": max(no_venue_scores, key=lambda x: x[1])[0],
+                    "no_empirical_bayes_shrinkage": max(no_shrinkage_scores, key=lambda x: x[1])[0],
                 }
                 for strat, chosen in picks.items():
                     pts = actual_map[chosen]
                     realized_pts[strat].append(pts)
                     per_season[sy][strat].append(pts)
-                    if chosen in top3_players:
+                    was_top3 = chosen in top3_players
+                    realized_top3[strat].append(float(was_top3))
+                    if was_top3:
                         top3_hits[strat] += 1
+                chosen_model = picks["umpire_model"]
+                interval_low, interval_high, history_count = model_intervals[chosen_model]
+                interval_observations.append((
+                    actual_map[chosen_model],
+                    interval_low,
+                    interval_high,
+                    history_count,
+                ))
 
         # 2. Update history AFTER all matches on mdate are evaluated (skip rain-shortened < 180 legal balls)
         for mid, sy, venue in day_matches:
@@ -154,8 +231,12 @@ def run_backtest(
         "matches_evaluated": eval_matches,
         "strategies": {},
         "per_season_mean": {},
+        "per_season_ci95": {},
+        "paired_lifts": {},
+        "interval_calibration": {},
+        "bootstrap_iterations": BOOTSTRAP_ITERATIONS,
     }
-    for strat in strategies:
+    for strat_idx, strat in enumerate(strategies):
         pts_list = realized_pts[strat]
         mean_pts = round(sum(pts_list) / len(pts_list), 2) if pts_list else 0.0
         hit_rate = round(top3_hits[strat] / eval_matches * 100.0, 2) if eval_matches else 0.0
@@ -163,6 +244,11 @@ def run_backtest(
             "meanCaptainPoints": mean_pts,
             "meanCaptainPoints2x": round(mean_pts * 2.0, 2),
             "top3HitRatePct": hit_rate,
+            "meanCaptainPointsCI95": _bootstrap_mean_ci(pts_list, 100 + strat_idx),
+            "top3HitRateCI95Pct": {
+                key: round(value * 100.0, 2)
+                for key, value in _bootstrap_mean_ci(realized_top3[strat], 200 + strat_idx, digits=4).items()
+            },
         }
 
     for sy in sorted(per_season.keys()):
@@ -170,6 +256,67 @@ def run_backtest(
             strat: round(sum(vals) / len(vals), 2) if vals else 0.0
             for strat, vals in per_season[sy].items()
         }
+        summary["per_season_ci95"][str(sy)] = {
+            strat: _bootstrap_mean_ci(vals, 1000 + sy * 10 + idx)
+            for idx, (strat, vals) in enumerate(per_season[sy].items())
+        }
+
+    model_results = realized_pts["umpire_model"]
+    comparisons = (
+        "season_avg",
+        "career_avg",
+        "random",
+        "no_recent_form",
+        "no_venue_adjustment",
+        "no_empirical_bayes_shrinkage",
+    )
+    for idx, baseline in enumerate(comparisons):
+        paired_differences = [
+            model_points - baseline_points
+            for model_points, baseline_points in zip(model_results, realized_pts[baseline])
+        ]
+        summary["paired_lifts"][baseline] = {
+            "meanPoints": round(sum(paired_differences) / len(paired_differences), 2)
+            if paired_differences else 0.0,
+            "meanPointsCI95": _bootstrap_mean_ci(paired_differences, 300 + idx),
+        }
+
+    confidence_groups: dict[str, list[tuple[float, float, float]]] = {
+        "low": [],
+        "medium": [],
+        "high": [],
+    }
+    for actual, low, high, history_count in interval_observations:
+        confidence = "high" if history_count >= 15 else "medium" if history_count >= 5 else "low"
+        confidence_groups[confidence].append((actual, low, high))
+    overall_covered = [
+        1.0 if low <= actual <= high else 0.0
+        for actual, low, high, _ in interval_observations
+    ]
+    overall_widths = [high - low for _, low, high, _ in interval_observations]
+    summary["interval_calibration"] = {
+        "interpretation": "Observed empirical coverage of the model's displayed low-high ranges; not a nominal probability guarantee.",
+        "matches": len(interval_observations),
+        "coveragePct": round(sum(overall_covered) / len(overall_covered) * 100.0, 2)
+        if overall_covered else 0.0,
+        "meanWidthPoints": round(sum(overall_widths) / len(overall_widths), 2)
+        if overall_widths else 0.0,
+        "byConfidence": {
+            confidence: {
+                "matches": len(observations),
+                "coveragePct": round(
+                    sum(1.0 if low <= actual <= high else 0.0 for actual, low, high in observations)
+                    / len(observations) * 100.0,
+                    2,
+                ) if observations else 0.0,
+                "meanWidthPoints": round(
+                    sum(high - low for _, low, high in observations) / len(observations),
+                    2,
+                ) if observations else 0.0,
+            }
+            for confidence, observations in confidence_groups.items()
+        },
+    }
 
     return summary
 

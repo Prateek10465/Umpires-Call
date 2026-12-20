@@ -4,7 +4,7 @@
 
 # Umpire's Call — Fantasy Cricket Co-Pilot
 
-> Existing tools tell you who to captain; we show you, inside the page where you decide, how much to trust each matchup and prove the method beats naive baselines on past seasons.
+> Existing tools tell you who to captain; we show you, inside the page where you decide, how much to trust each matchup, and evaluate our picks against reproducible historical baselines.
 
 **Umpire's Call** is a Manifest V3 browser extension and Python analytics engine that turns 19 seasons of IPL ball-by-ball data (2008–2026, 1,243 matches, 295,732 deliveries) into **uncertainty-aware matchup intel** and **captain/vice-captain rankings** right inside the pages fantasy players already visit.
 
@@ -14,7 +14,7 @@
 
 ## Tech Stack
 - **Analytics & Pipeline:** Python 3.12, SQLite, NumPy, Pytest (zero heavy dependencies; runs in ~15s from a fresh clone)
-- **Browser Extension:** Chrome Manifest V3, Vanilla JS, Closed Shadow DOM overlay + Offline JSON bundle (`324 KB`)
+- **Browser Extension:** Chrome Manifest V3, Vanilla JS, Closed Shadow DOM overlay + offline JSON bundle (`1.12 MB` uncompressed)
 - **AI:** Grounded number-validated LLM explainer + deterministic offline template fallback + counterfactual Q&A
 
 ## How Format and Twist Shaped the Design
@@ -32,6 +32,19 @@
 |---|---|
 | ![DC vs KKR Overlay](docs/screenshots/iplt20-dc-kkr-overlay.jpg) | ![Mock Page My XI](docs/screenshots/mock-my-xi.jpg) |
 
+## Evaluation Evidence
+
+| Evaluation area | Evidence |
+|---|---|
+| User, problem, and existing gap | [Problem & User](#problem--user) · [Competitor analysis](docs/competitors.md) |
+| Novelty and combined format | [Design plan](docs/design-plan.md) · [Key features](#key-features) |
+| Twist handling | [One-minute decision record](docs/decisions/001-twist-60s-experience.md) · `engine/verdict.py` · `tests/test_verdict.py` |
+| Product value and demo flow | [Three-minute demo script](docs/demo-script.md) · [Extension screenshots](docs/screenshots/) · [Offline mock page](extension/mock/fantasy-page.html) |
+| Dataset use and measured insight | [Data dictionary](docs/data-dictionary.md) · [Backtest chart](docs/backtest_chart.svg) · `engine/insights.py` |
+| Technical and AI approach | `extension/manifest.json` · `ai/` · `tests/test_ai.py` |
+| Reproducibility and repository hygiene | [Quickstart](#quickstart--reproducibility) · `pytest -v` · `npm run test:e2e` · [Tech stack](#tech-stack) · [Documentation & Licence](#documentation--licence) |
+| Limitations and next steps | [Limitations](docs/limitations.md) |
+
 ## Evolution Since Round 1
 | Area | Round 1 (`round1` tag) | Final (`final` tag) |
 |---|---|---|
@@ -39,14 +52,14 @@
 | **Time-to-Decision** | Unmeasured | Real elapsed-time stamp (`✓ Locked in Xs`) on copy in both dock and toolbar popup |
 | **Uncertainty Usage** | Passive `[low–high]` intervals | Live **`Safe | Balanced | Upside`** toggle re-ranks C/VC, verdict card, and edge meter by floor / expected / ceiling in 0 ms |
 | **AI Visibility** | `captainsBrief` computed offline | Surfaced directly inside `Why Not?` with **`✓ Grounded AI`** verification badge |
-| **Tests** | 14 passing | **19 passing** (added 5 unit tests in `tests/test_verdict.py`) |
+| **Tests** | 14 Python tests | **20 Python tests + 3 Playwright browser E2E tests** |
 
 ## Key Features
 1. **Config-Driven Fantasy Points Engine (`engine/points.py`, `config/scoring.json`):** Converts ball-by-ball deliveries into Dream11 T20 fantasy points, excluding super overs and flagging every rule with `verified: true/false` and its source.
 2. **Empirical-Bayes Shrinkage Matchups (`engine/shrinkage.py`, `engine/matchups.py`):** Shrinks small-sample batter-vs-bowler cells toward the batter's baseline and displays an explicit `low` / `medium` / `high` confidence label.
 3. **Captain & Vice-Captain Ranker (`engine/captain.py`):** Combines exponentially weighted recent form, shrunk career baseline, venue edge, and matchup edge into an expected-points interval `[low, high]` with inspectable `drivers`.
 4. **Leakage-Free Backtest (`engine/backtest.py`):** Replays 367 IPL matches (2022–2026) using strictly pre-match data (`date < match.date`).
-5. **Offline-First Shadow DOM Extension (`extension/`):** Ships a 324 KB precomputed bundle (`extension/data/copilot_bundle.json`) covering 358 active players and 1,252 matchups, injected via a closed Shadow DOM.
+5. **Offline-First Shadow DOM Extension (`extension/`):** Ships a 1.12 MB uncompressed precomputed bundle (`extension/data/copilot_bundle.json`) covering all 74 IPL 2026 matches, 358 active players, and 1,252 matchups, injected via a closed Shadow DOM.
 6. **Grounded AI Explainer & Counterfactual Q&A (`ai/`):** Validates that every number in LLM output appears in the engine's evidence packet, with deterministic offline fallback and `"Why Not X?"` comparisons.
 
 ## Leakage-Free Backtest & Empirical Data Insight
@@ -58,6 +71,20 @@ Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from bal
 | Season Average Baseline | 63.02 | 126.04 | 17.44% |
 | Career Average Baseline | 61.86 | 123.72 | 18.53% |
 | Random Squad Pick | 53.58 | 107.16 | 11.17% |
+
+**Robustness checks (367 evaluated matches):** The model's mean is **68.29** points, but the paired improvement over Season Average is **+5.27** points with a **2,000-resample paired bootstrap 95% interval of [-0.06, 10.53]**; the interval includes zero, so this backtest does **not** establish a reliable lift over that baseline. The paired lift over Random is **+14.71** points (**95% CI [7.72, 21.66]**).
+
+| Season | Model mean | Season-average mean |
+|---|---:|---:|
+| 2022 | 58.24 | 60.97 |
+| 2023 | 66.19 | 60.88 |
+| 2024 | 75.82 | 77.54 |
+| 2025 | 69.15 | 63.01 |
+| 2026 | 72.38 | 53.30 |
+
+**Ablations:** Removing recent form reduced the mean to **57.13**; removing empirical-Bayes shrinkage reduced it to **65.54** (paired lift **+2.76**, 95% CI **[-0.28, 6.11]**). Removing venue adjustment increased the mean to **69.91** (full-model lift **-1.61**, 95% CI **[-4.34, 0.89]**), so venue adjustment is not supported by this evaluation and should be revisited rather than presented as a proven benefit.
+
+The model's displayed low–high ranges covered **34.33%** of realized captain scores in this replay. These ranges are heuristic, not nominal 95% intervals; their calibration needs improvement. Full per-season bootstrap intervals, paired lifts, ablations, and coverage breakdowns are in [the generated results JSON](data/processed/backtest_results.json).
 
 **Data Audit Improvements (`engine/normalize.py`, `engine/points.py`, `engine/aggregates.py`):**
 - Canonicalized renamed IPL stadiums (e.g. Bangalore/Bengaluru, Feroz Shah Kotla/Arun Jaitley, Motera/Narendra Modi) and franchises so venue samples aren't split.
@@ -88,7 +115,20 @@ pytest -v
 ### 3. Load the Chrome Extension
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
-3. Open `extension/mock/fantasy-page.html` (or any ESPNcricinfo / Cricbuzz match page) and hover over any player name, or click the extension icon for the Captain Ranker popup.
+3. For the local mock, enable **Allow access to file URLs** in the extension's details page. Open `extension/mock/fantasy-page.html` (or any ESPNcricinfo / Cricbuzz match page) and hover over any player name, or click the extension icon for the Captain Ranker popup.
+
+### Contest roles and credits in the mock
+The mock starts with an **illustrative archive roster**, not official provider data. Use **Download JSON template** to create a file for the currently displayed squad, then fill in each player's provider role and credits and set the contest's `creditCap`, `maxPlayersPerTeam`, and per-role `min`/`max` rules. Import the completed JSON to make the mock builder and Auto-Pick validate those constraints. The file is read locally in the page and is not uploaded; an import must cover the full displayed squad.
+
+### Browser end-to-end tests
+```bash
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright tests load the unpacked extension on a local mock server and cover constrained Auto-Pick, footer synchronization, valid completion guidance, and dock-position persistence.
+Run them in a desktop session: Chromium must be headed for the extension to inject in this test setup. The shadow root is opened only for the explicit loopback test URL; normal pages retain the closed Shadow DOM.
 
 ## Documentation & Licence
 - [Round 1 Design Plan](docs/design-plan.md)

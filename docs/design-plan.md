@@ -1,5 +1,7 @@
 # Round 1 Design Plan — Umpire's Call
 
+> Historical Round 1 snapshot. Bundle size, match coverage, and final evaluation evidence have since evolved; use the root README and `docs/demo-script.md` for the current final-product figures and demo steps.
+
 ## 1. Project Clarity & Flow (30 pts)
 - **User:** Fantasy cricket player picking a Dream11-style team before each match. Their highest-leverage decision is choosing **Captain (2x)** and **Vice-Captain (1.5x)**.
 - **User Flow:**

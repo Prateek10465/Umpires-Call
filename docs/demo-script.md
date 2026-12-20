@@ -1,25 +1,48 @@
-# 3-Minute Demo Script — Umpire's Call
+# Three-Minute Evaluator Demo — Umpire's Call
 
-1. **Hook & User (20 s):**
-   > "Every fantasy cricket player fights the same battle before a match: who gets the 2x Captain and 1.5x Vice-Captain multiplier? Existing tools make you switch tabs to another app and show tiny 6-ball matchups as if they were facts."
+## Before the demo
 
-2. **Live In-Page Moment on `iplt20.com` (60 s):**
-   - Open the IPL 2026 Qualifier 2 page (`gujarat-titans-vs-rajasthan-royals`) on `iplt20.com`.
-   - Point out that **Umpire's Call** auto-detected **`05-29 · RR v GT`** from the URL, date, and venue—zero tab switching.
-   - Show the **inline `2x C` / `1.5x VC` pills** injected directly beside player names, and hover a player to reveal the **range bar `[low–high]`**, **phase-tagged (`PP`/`MID`/`DEATH`) shrunk matchups**, and **confidence label**.
-   - Click **↗ Share Card** to copy a WhatsApp/Discord-ready captaincy summary for your league group.
-   - Switch to **Why Not?** to run a 1-click counterfactual comparison against `#1`, or **My XI → ⚡ Auto-Pick Optimal XI** on the mock matchday page.
+1. Load `extension/` as an unpacked Chrome extension and enable **Allow access to file URLs**.
+2. Open `extension/mock/fantasy-page.html`. The shipped data bundle makes this demo reproducible without the raw Cricsheet files or a backend.
+3. Keep the extension dock visible. If needed, drag its header away from the player list. The page labels its old fixture as an archive replay; its default roster roles are illustrative.
 
-3. **Data Insight & Proof (40 s):**
-   - Point to the orange proof strip (`68.29` vs `63.02` vs `92.6%`) and `docs/backtest_chart.svg`:
-     - Across **367 IPL matches (2022–2026)** using strictly pre-match data, our model averages **68.29 pts** (**136.58** at 2x) vs **63.02** (Season Avg) and **53.58** (Random).
-     - Across **1,615 batter-bowler pairs**, **92.6%** of extreme `< 12`-ball samples (`SR ≥ 180` or `≤ 80`) regressed toward baseline; empirical-Bayes shrinkage cuts SR MAE by **34.8%** (`46.5 → 30.3`).
+## Walkthrough
 
-4. **Snowball Twist — One-Minute Experience (30 s):**
-   - Switch between **`2026-05-29 · RR v GT`** (`LOCK IT` → lands on `Picks` with orange **`↗ Lock & Copy`**) and **`2026-05-24 · DC v KKR`** (`CLOSE CALL` → **automatically opens `Why Not?` comparing `KL Rahul vs C Green`**, plus the **`✓ Grounded AI`** rationale!).
-   - Flip **`Safe | Balanced | Upside`** to show uncertainty intervals **live-re-ranking** the C/VC and verdict bar in 0 ms (small-league floor vs Grand League ceiling).
-   - Click **`↗ Lock & Copy`** and point to **`✓ Locked in Xs`**: *"The twist drives both the engine and the flow—26 Clear Locks, 37 Slight Edges, 11 Close Calls across all 74 IPL 2026 matches, 19/19 tests passing."*
+### 0:00–0:35 — User problem and in-page value
 
-5. **Limitations & Next Steps (20 s):**
-   - Direct-hit vs indirect run-out approximation (`+6`), no credit/ownership % in dataset, unverified scoring variants flagged transparently, remote headshot SVG fallback.
-   - Next: live playing-XI API integration, Monte Carlo win-probability simulation, and credit-cap ILP optimizer.
+> "Fantasy players have little time before a match to choose a legal XI and make the highest-impact captain and vice-captain calls. Umpire's Call brings uncertainty-aware matchup evidence into that decision instead of asking players to switch to a separate stats app."
+
+- Point out the Gujarat Titans vs Royal Challengers Bengaluru mock fixture and the player-role filters.
+- Pick and unpick a player. Show the selected count, team count, role progress, and continue button update.
+- Open **Pitch preview** to show the selected XI arranged by role; assign a captain and vice-captain, then return to **Player list**.
+
+### 0:35–1:15 — Team builder and format fit
+
+- In the Umpire's Call dock, open **My XI** and click **⚡ Auto-Pick Optimal XI**.
+- Show the 11 selected players and the page footer reaching **11 of 11**. The builder respects role and seven-per-team limits; when inferred squad roles cannot meet a minimum, the dock says which minimum was relaxed.
+- Optionally use **Download JSON template**, fill in provider roles, credits, and contest limits, then import it to demonstrate locally enforced credit validation.
+- Point out the page's role/team counters and the model's captain/vice-captain contribution to the projected XI total.
+
+### 1:15–2:05 — The one-minute twist
+
+- In the dock's match selector, choose **05-17 · RR v DC**. The close-call verdict routes to **Why Not?**, pre-comparing **KL Rahul vs V Suryavanshi**.
+- Switch to **05-29 · RR v GT** to show a **Clear Lock** verdict and its **Lock & Copy** action.
+- Change **Safe / Balanced / Upside** to demonstrate the live floor/expected/ceiling ranking change.
+- Click the verdict action. Point out the copied summary and measured **Locked in Xs** confirmation.
+
+### 2:05–2:40 — Dataset insight and proof
+
+- The dock's proof strip compares the model (`68.29`) with Season Average (`63.02`) and shows the small-sample trap rate (`92.6%`).
+- In [the backtest chart](backtest_chart.svg), explain that the leakage-free evaluation covers **367 matches (2022–2026)** and uses only pre-match data.
+- Be candid: the paired lift over Season Average is **+5.27 points**, but its 95% bootstrap interval (**`-0.06` to `10.53`**) includes zero; this is promising, not conclusive evidence of a lift.
+- In [the data insight](../engine/insights.py), show the finding across **1,615 batter-bowler pairs**: **92.6%** of extreme samples under 12 balls regressed toward baseline; shrinkage reduced strike-rate MAE by **34.8%** (`46.5` to `30.3`).
+
+### 2:40–3:00 — Honest limitations
+
+- Roles are inferred from historical ball-by-ball data, not official fantasy-provider roles; credits and ownership are unavailable, so auto-pick cannot enforce a credit budget.
+- Scoring variants and direct-hit run-outs are documented as unverified/approximated in [Limitations](limitations.md).
+- Close with the reproducible commands in the README, **20 Python tests**, and the Playwright browser suite.
+
+## Optional live-site extension
+
+On an `iplt20.com`, ESPNcricinfo, or Cricbuzz match page, show the closed Shadow DOM dock, inline captain/vice-captain pills, and the hover matchup card. The local mock page is the deterministic fallback if a live page, network, or content policy prevents the live-site demo.

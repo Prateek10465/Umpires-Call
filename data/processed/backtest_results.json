@@ -12,22 +12,93 @@
     "umpire_model": {
       "meanCaptainPoints": 68.29,
       "meanCaptainPoints2x": 136.58,
-      "top3HitRatePct": 20.71
+      "top3HitRatePct": 20.71,
+      "meanCaptainPointsCI95": {
+        "low": 62.9,
+        "high": 74.23
+      },
+      "top3HitRateCI95Pct": {
+        "low": 16.62,
+        "high": 24.8
+      }
     },
     "season_avg": {
       "meanCaptainPoints": 63.02,
       "meanCaptainPoints2x": 126.04,
-      "top3HitRatePct": 17.44
+      "top3HitRatePct": 17.44,
+      "meanCaptainPointsCI95": {
+        "low": 57.5,
+        "high": 68.73
+      },
+      "top3HitRateCI95Pct": {
+        "low": 13.62,
+        "high": 21.25
+      }
     },
     "career_avg": {
       "meanCaptainPoints": 61.86,
       "meanCaptainPoints2x": 123.72,
-      "top3HitRatePct": 18.53
+      "top3HitRatePct": 18.53,
+      "meanCaptainPointsCI95": {
+        "low": 56.66,
+        "high": 66.98
+      },
+      "top3HitRateCI95Pct": {
+        "low": 14.44,
+        "high": 22.62
+      }
     },
     "random": {
       "meanCaptainPoints": 53.58,
       "meanCaptainPoints2x": 107.16,
-      "top3HitRatePct": 11.17
+      "top3HitRatePct": 11.17,
+      "meanCaptainPointsCI95": {
+        "low": 48.72,
+        "high": 58.44
+      },
+      "top3HitRateCI95Pct": {
+        "low": 7.9,
+        "high": 14.71
+      }
+    },
+    "no_recent_form": {
+      "meanCaptainPoints": 57.13,
+      "meanCaptainPoints2x": 114.26,
+      "top3HitRatePct": 17.17,
+      "meanCaptainPointsCI95": {
+        "low": 51.89,
+        "high": 62.58
+      },
+      "top3HitRateCI95Pct": {
+        "low": 13.35,
+        "high": 21.25
+      }
+    },
+    "no_venue_adjustment": {
+      "meanCaptainPoints": 69.91,
+      "meanCaptainPoints2x": 139.82,
+      "top3HitRatePct": 21.53,
+      "meanCaptainPointsCI95": {
+        "low": 64.25,
+        "high": 75.49
+      },
+      "top3HitRateCI95Pct": {
+        "low": 17.44,
+        "high": 25.34
+      }
+    },
+    "no_empirical_bayes_shrinkage": {
+      "meanCaptainPoints": 65.54,
+      "meanCaptainPoints2x": 131.08,
+      "top3HitRatePct": 19.89,
+      "meanCaptainPointsCI95": {
+        "low": 60.23,
+        "high": 70.63
+      },
+      "top3HitRateCI95Pct": {
+        "low": 16.08,
+        "high": 23.71
+      }
     }
   },
   "per_season_mean": {
@@ -35,31 +106,266 @@
       "umpire_model": 58.24,
       "season_avg": 60.97,
       "career_avg": 55.18,
-      "random": 51.53
+      "random": 51.53,
+      "no_recent_form": 64.45,
+      "no_venue_adjustment": 61.34,
+      "no_empirical_bayes_shrinkage": 59.12
     },
     "2023": {
       "umpire_model": 66.19,
       "season_avg": 60.88,
       "career_avg": 57.74,
-      "random": 55.95
+      "random": 55.95,
+      "no_recent_form": 48.04,
+      "no_venue_adjustment": 68.14,
+      "no_empirical_bayes_shrinkage": 61.73
     },
     "2024": {
       "umpire_model": 75.82,
       "season_avg": 77.54,
       "career_avg": 61.37,
-      "random": 51.65
+      "random": 51.65,
+      "no_recent_form": 60.27,
+      "no_venue_adjustment": 75.61,
+      "no_empirical_bayes_shrinkage": 70.45
     },
     "2025": {
       "umpire_model": 69.15,
       "season_avg": 63.01,
       "career_avg": 62.19,
-      "random": 54.88
+      "random": 54.88,
+      "no_recent_form": 53.73,
+      "no_venue_adjustment": 71.85,
+      "no_empirical_bayes_shrinkage": 68.72
     },
     "2026": {
       "umpire_model": 72.38,
       "season_avg": 53.3,
       "career_avg": 72.81,
-      "random": 53.84
+      "random": 53.84,
+      "no_recent_form": 59.3,
+      "no_venue_adjustment": 72.84,
+      "no_empirical_bayes_shrinkage": 67.86
     }
-  }
+  },
+  "per_season_ci95": {
+    "2022": {
+      "umpire_model": {
+        "low": 45.07,
+        "high": 71.42
+      },
+      "season_avg": {
+        "low": 48.86,
+        "high": 74.28
+      },
+      "career_avg": {
+        "low": 43.72,
+        "high": 67.43
+      },
+      "random": {
+        "low": 43.05,
+        "high": 60.38
+      },
+      "no_recent_form": {
+        "low": 52.62,
+        "high": 77.09
+      },
+      "no_venue_adjustment": {
+        "low": 47.31,
+        "high": 75.5
+      },
+      "no_empirical_bayes_shrinkage": {
+        "low": 46.64,
+        "high": 72.66
+      }
+    },
+    "2023": {
+      "umpire_model": {
+        "low": 54.62,
+        "high": 77.93
+      },
+      "season_avg": {
+        "low": 50.35,
+        "high": 72.31
+      },
+      "career_avg": {
+        "low": 48.01,
+        "high": 68.7
+      },
+      "random": {
+        "low": 45.61,
+        "high": 67.18
+      },
+      "no_recent_form": {
+        "low": 36.46,
+        "high": 60.8
+      },
+      "no_venue_adjustment": {
+        "low": 57.41,
+        "high": 80.11
+      },
+      "no_empirical_bayes_shrinkage": {
+        "low": 50.11,
+        "high": 74.53
+      }
+    },
+    "2024": {
+      "umpire_model": {
+        "low": 62.25,
+        "high": 90.38
+      },
+      "season_avg": {
+        "low": 63.59,
+        "high": 91.93
+      },
+      "career_avg": {
+        "low": 51.34,
+        "high": 71.93
+      },
+      "random": {
+        "low": 39.38,
+        "high": 64.48
+      },
+      "no_recent_form": {
+        "low": 48.23,
+        "high": 73.18
+      },
+      "no_venue_adjustment": {
+        "low": 62.32,
+        "high": 90.35
+      },
+      "no_empirical_bayes_shrinkage": {
+        "low": 57.87,
+        "high": 83.56
+      }
+    },
+    "2025": {
+      "umpire_model": {
+        "low": 58.16,
+        "high": 80.95
+      },
+      "season_avg": {
+        "low": 51.36,
+        "high": 73.73
+      },
+      "career_avg": {
+        "low": 51.38,
+        "high": 73.26
+      },
+      "random": {
+        "low": 44.31,
+        "high": 65.38
+      },
+      "no_recent_form": {
+        "low": 43.3,
+        "high": 64.85
+      },
+      "no_venue_adjustment": {
+        "low": 59.97,
+        "high": 83.43
+      },
+      "no_empirical_bayes_shrinkage": {
+        "low": 57.59,
+        "high": 80.99
+      }
+    },
+    "2026": {
+      "umpire_model": {
+        "low": 61.0,
+        "high": 84.31
+      },
+      "season_avg": {
+        "low": 42.68,
+        "high": 64.46
+      },
+      "career_avg": {
+        "low": 59.89,
+        "high": 86.8
+      },
+      "random": {
+        "low": 43.2,
+        "high": 65.61
+      },
+      "no_recent_form": {
+        "low": 46.43,
+        "high": 72.78
+      },
+      "no_venue_adjustment": {
+        "low": 61.41,
+        "high": 84.86
+      },
+      "no_empirical_bayes_shrinkage": {
+        "low": 56.23,
+        "high": 79.49
+      }
+    }
+  },
+  "paired_lifts": {
+    "season_avg": {
+      "meanPoints": 5.27,
+      "meanPointsCI95": {
+        "low": -0.06,
+        "high": 10.53
+      }
+    },
+    "career_avg": {
+      "meanPoints": 6.43,
+      "meanPointsCI95": {
+        "low": -0.21,
+        "high": 12.69
+      }
+    },
+    "random": {
+      "meanPoints": 14.71,
+      "meanPointsCI95": {
+        "low": 7.72,
+        "high": 21.66
+      }
+    },
+    "no_recent_form": {
+      "meanPoints": 11.16,
+      "meanPointsCI95": {
+        "low": 3.6,
+        "high": 18.15
+      }
+    },
+    "no_venue_adjustment": {
+      "meanPoints": -1.61,
+      "meanPointsCI95": {
+        "low": -4.34,
+        "high": 0.89
+      }
+    },
+    "no_empirical_bayes_shrinkage": {
+      "meanPoints": 2.76,
+      "meanPointsCI95": {
+        "low": -0.28,
+        "high": 6.11
+      }
+    }
+  },
+  "interval_calibration": {
+    "interpretation": "Observed empirical coverage of the model's displayed low-high ranges; not a nominal probability guarantee.",
+    "matches": 367,
+    "coveragePct": 34.33,
+    "meanWidthPoints": 63.4,
+    "byConfidence": {
+      "low": {
+        "matches": 36,
+        "coveragePct": 30.56,
+        "meanWidthPoints": 82.88
+      },
+      "medium": {
+        "matches": 28,
+        "coveragePct": 53.57,
+        "meanWidthPoints": 93.04
+      },
+      "high": {
+        "matches": 303,
+        "coveragePct": 33.0,
+        "meanWidthPoints": 58.35
+      }
+    }
+  },
+  "bootstrap_iterations": 2000
 }

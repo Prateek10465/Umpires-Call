@@ -91,6 +91,59 @@
   const playerNames = Object.keys(bundle.players);
   const aliases = bundle.aliases || {};
 
+  function contestTeamKey(name) {
+    const text = String(name || "").trim();
+    const abbreviations = ["GT", "RCB", "RR", "SRH", "PBKS", "DC", "KKR", "MI", "CSK", "LSG"];
+    return abbreviations.includes(text.toUpperCase()) ? text.toUpperCase() : teamAbbr(text);
+  }
+
+  function readContestMetadata() {
+    const raw = document.documentElement?.dataset?.ucContestMetadata;
+    if (!raw) return null;
+    try {
+      const imported = JSON.parse(raw);
+      if (imported?.formatVersion !== 1 || !imported.rules || !Array.isArray(imported.players)) {
+        return { error: "Imported contest metadata has an unsupported format." };
+      }
+      const { creditCap, maxPlayersPerTeam, roles } = imported.rules;
+      if (!Number.isFinite(creditCap) || creditCap <= 0 ||
+          !Number.isInteger(maxPlayersPerTeam) || maxPlayersPerTeam < 1 || maxPlayersPerTeam > 11 ||
+          !roles || typeof roles !== "object") {
+        return { error: "Imported contest rules are invalid. Re-import the contest file." };
+      }
+      const validRoles = ["WK", "BAT", "AR", "BWL"];
+      const roleLimits = {};
+      for (const role of validRoles) {
+        const limit = roles[role];
+        if (!Number.isInteger(limit?.min) || !Number.isInteger(limit?.max) ||
+            limit.min < 0 || limit.max < limit.min || limit.max > 11) {
+          return { error: `Imported ${role} limits are invalid. Re-import the contest file.` };
+        }
+        roleLimits[role] = { min: limit.min, max: limit.max };
+      }
+      const playersByKey = new Map();
+      for (const player of imported.players) {
+        if (!player?.name || !player?.team || !validRoles.includes(player.role) ||
+            !Number.isFinite(player.credits) || player.credits <= 0 || player.credits > creditCap) {
+          return { error: "Imported player roles or credits are invalid. Re-import the contest file." };
+        }
+        const key = `${contestTeamKey(player.team)}::${String(player.name).trim().replace(/\s+/g, " ").toLowerCase()}`;
+        if (playersByKey.has(key)) return { error: "Imported contest data contains duplicate players." };
+        playersByKey.set(key, player);
+      }
+      return { rules: { creditCap, maxPlayersPerTeam, roles: roleLimits }, playersByKey };
+    } catch (error) {
+      console.warn("[Umpire's Call] Could not read contest metadata:", error);
+      return { error: "Imported contest metadata could not be read. Re-import the contest file." };
+    }
+  }
+
+  function metadataForPlayer(metadata, player) {
+    if (!metadata || metadata.error) return null;
+    const key = `${contestTeamKey(player.team)}::${String(player.player).trim().replace(/\s+/g, " ").toLowerCase()}`;
+    return metadata.playersByKey.get(key) || null;
+  }
+
   function initials(name) {
     const parts = name.trim().split(/\s+/);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -222,11 +275,16 @@
     const gtList = document.getElementById("gt-list");
     const rcbList = document.getElementById("rcb-list");
     if (gtList && rcbList && match) {
+      const contestMetadata = readContestMetadata();
       const renderTeam = (teamName, container) => {
         const players = match.squad.filter((s) => s.team === teamName);
-        container.innerHTML = players.map((s) =>
-          `<div class="player-item" data-role="${s.role}" data-team="${s.team}"><div class="p-left"><div class="avatar">${initials(s.player)}</div><span class="player-name">${s.player}</span></div><div class="p-left"><span class="role-tag">${s.role}</span><button class="pick-btn" type="button" aria-pressed="false">+ Pick</button></div></div>`
-        ).join("");
+        container.innerHTML = players.map((s) => {
+          const importedPlayer = metadataForPlayer(contestMetadata, s);
+          const role = importedPlayer?.role || s.role;
+          const credits = importedPlayer ? String(importedPlayer.credits) : "";
+          const missingRequiredCredit = contestMetadata?.rules && !importedPlayer;
+          return `<div class="player-item" data-role="${role}" data-team="${s.team}" data-player-name="${s.player}" data-credits="${credits}"><div class="p-left"><div class="avatar">${initials(s.player)}</div><span class="player-name">${s.player}</span></div><div class="p-left"><span class="role-tag">${role}</span><span class="credit-tag"${credits ? "" : " hidden"}>${credits ? Number(credits).toFixed(1) : ""}</span><button class="pick-btn" type="button" aria-pressed="false"${missingRequiredCredit ? " disabled title=\"Import credits for this player before selecting\"": ""}>+ Pick</button></div></div>`;
+        }).join("");
       };
       const bannerTeams = document.querySelector(".match-teams");
       const bannerMeta = document.querySelector(".match-meta");
@@ -272,6 +330,7 @@
       });
       const sc = document.getElementById("sel-count");
       if (sc) sc.textContent = "0";
+      window.dispatchEvent(new Event("umpires-call:roster-rendered"));
       notifyLineupChange();
     }
     clearInlinePills();
@@ -363,7 +422,9 @@
   host.style.zIndex = "2147483647";
   document.body.appendChild(host);
 
-  const shadow = host.attachShadow({ mode: "closed" });
+  const testPage = window.location.hostname === "127.0.0.1" &&
+    new URLSearchParams(window.location.search).get("uc-e2e") === "1";
+  const shadow = host.attachShadow({ mode: testPage ? "open" : "closed" });
   const style = document.createElement("style");
   style.textContent = `
     * { box-sizing: border-box; }
@@ -761,19 +822,32 @@
   }
 
   function findOptimalXI() {
-    const roleLimits = {
+    const defaultRoleLimits = {
       WK: { min: 1, max: 4 },
       BAT: { min: 3, max: 6 },
       AR: { min: 1, max: 4 },
       BWL: { min: 3, max: 6 },
     };
+    const contestMetadata = readContestMetadata();
+    if (contestMetadata?.error) return { error: contestMetadata.error };
+    const contestRules = contestMetadata?.rules;
+    const roleLimits = contestRules?.roles || defaultRoleLimits;
+    const maxPlayersPerTeam = contestRules?.maxPlayersPerTeam || 7;
+    const creditCap = contestRules?.creditCap ?? null;
     const roles = Object.keys(roleLimits);
-    const candidates = (match?.squad || [])
+    const squad = match?.squad || [];
+    if (creditCap !== null && squad.some((player) => !metadataForPlayer(contestMetadata, player))) {
+      return { error: "Imported credits do not cover this full match squad. Import a complete roster for the selected fixture." };
+    }
+    const candidates = squad
       .map((s) => {
         const ranking = rankMap.get(s.player) || bundle.players[s.player];
         const value = ranking ? Number(scoreForMode(ranking, riskMode)) : NaN;
-        if (!roles.includes(s.role) || !Number.isFinite(value)) return null;
-        return { playerId: s.player, role: s.role, team: s.team, value };
+        const importedPlayer = metadataForPlayer(contestMetadata, s);
+        const role = importedPlayer?.role || s.role;
+        const credits = importedPlayer?.credits ?? null;
+        if (!roles.includes(role) || !Number.isFinite(value)) return null;
+        return { playerId: s.player, role, team: s.team, value, credits };
       })
       .filter(Boolean)
       .sort((a, b) => b.value - a.value);
@@ -783,6 +857,12 @@
       role,
       candidates.filter((candidate) => candidate.role === role).length,
     ]));
+    const unavailableRoles = contestRules
+      ? roles.filter((role) => availableRoles[role] < roleLimits[role].min)
+      : [];
+    if (unavailableRoles.length) {
+      return { error: "Imported roster cannot meet the required minimum for " + unavailableRoles.join(", ") + "." };
+    }
     const relaxedRoles = roles.filter((role) => availableRoles[role] < roleLimits[role].min);
     const searchRoleLimits = Object.fromEntries(roles.map((role) => [
       role,
@@ -810,8 +890,9 @@
     const teamCounts = new Map();
     let bestScore = -Infinity;
     let bestPlayers = null;
+    let bestCredits = null;
 
-    function search(index, total, captainValue, viceCaptainValue) {
+    function search(index, total, captainValue, viceCaptainValue, creditsUsed) {
       const slots = 11 - chosen.length;
       if (slots === 0) {
         if (roles.some((role) => roleCounts[role] < searchRoleLimits[role].min)) return;
@@ -819,6 +900,7 @@
         if (score > bestScore) {
           bestScore = score;
           bestPlayers = chosen.map((player) => player.playerId);
+          bestCredits = creditsUsed;
         }
         return;
       }
@@ -850,7 +932,8 @@
       const teamCount = teamCounts.get(player.team) || 0;
       if (
         roleCounts[player.role] < searchRoleLimits[player.role].max &&
-        teamCount < 7
+        teamCount < maxPlayersPerTeam &&
+        (creditCap === null || creditsUsed + player.credits <= creditCap)
       ) {
         chosen.push(player);
         roleCounts[player.role] += 1;
@@ -860,17 +943,18 @@
           total + player.value,
           Math.max(captainValue, player.value),
           Math.max(viceCaptainValue, Math.min(captainValue, player.value)),
+          creditsUsed + (player.credits || 0),
         );
         chosen.pop();
         roleCounts[player.role] -= 1;
         if (teamCount === 0) teamCounts.delete(player.team);
         else teamCounts.set(player.team, teamCount);
       }
-      search(index + 1, total, captainValue, viceCaptainValue);
+      search(index + 1, total, captainValue, viceCaptainValue, creditsUsed);
     }
 
-    search(0, 0, -Infinity, -Infinity);
-    return bestPlayers ? { playerIds: bestPlayers, relaxedRoles } : null;
+    search(0, 0, -Infinity, -Infinity, 0);
+    return bestPlayers ? { playerIds: bestPlayers, relaxedRoles, creditsUsed: bestCredits, creditCap } : null;
   }
 
   function showPopover(playerId, rect) {
@@ -1156,6 +1240,11 @@
     if (autoBtn) {
       autoBtn.addEventListener("click", () => {
         const optimalXI = findOptimalXI();
+        if (optimalXI?.error) {
+          autoPickStatus = optimalXI.error;
+          renderDock();
+          return;
+        }
         if (!optimalXI) {
           autoPickStatus = "Could not build a valid XI from this match's squad and projections.";
           renderDock();
@@ -1228,7 +1317,10 @@
         } else if (optimalXI.relaxedRoles.length) {
           autoPickStatus = `Picked 11 using ${riskMode} projections. Role minimum relaxed: ${optimalXI.relaxedRoles.join(", ")} unavailable in squad data.`;
         } else {
-          autoPickStatus = `Picked 11 players using ${riskMode} projections and role/team limits.`;
+          const creditNote = optimalXI.creditCap === null
+            ? ""
+            : ` Credits: ${optimalXI.creditsUsed.toFixed(1)} / ${optimalXI.creditCap}.`;
+          autoPickStatus = `Picked 11 using ${riskMode} projections and contest limits.${creditNote}`;
         }
         renderDock();
       });
@@ -1265,6 +1357,12 @@
   }
 
   renderDock();
+  window.addEventListener("umpires-call:contest-metadata-changed", () => {
+    if (activeTab === "xi") {
+      autoPickStatus = "";
+      renderDock();
+    }
+  });
 
   document.addEventListener("click", (e) => {
     if (autoPickInProgress) return;
