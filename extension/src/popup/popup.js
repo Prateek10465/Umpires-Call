@@ -17,10 +17,10 @@
         <div class="pick-row">
           <div>
             <strong>#${idx + 1} ${p.playerId}</strong>
-            <div style="font-size:10px;color:#8e95a5">${p.team} · [${p.low}–${p.high} pts]</div>
+            <div style="font-size:10px;color:#666b68">${p.team} · [${p.low}–${p.high} pts]</div>
           </div>
           <div style="text-align:right">
-            <strong style="color:#e5c178">${p.expectedPoints} pts</strong>
+            <strong style="color:#548871">${p.expectedPoints} pts</strong>
             <div><span class="badge conf-${p.confidence}">${p.confidence}</span></div>
           </div>
         </div>
@@ -38,12 +38,12 @@
         <div class="bt-stat">
           <div>Umpire's Call</div>
           <div class="bt-val">${s.umpire_model.meanCaptainPoints} pts</div>
-          <div style="color:#8e95a5">Top-3 Hit: ${s.umpire_model.top3HitRatePct}%</div>
+          <div style="color:#666b68">Top-3 Hit: ${s.umpire_model.top3HitRatePct}%</div>
         </div>
         <div class="bt-stat">
           <div>Season Avg Baseline</div>
-          <div class="bt-val" style="color:#d4d8e1">${s.season_avg.meanCaptainPoints} pts</div>
-          <div style="color:#8e95a5">Random: ${s.random.meanCaptainPoints} pts</div>
+          <div class="bt-val" style="color:#f59d30">${s.season_avg.meanCaptainPoints} pts</div>
+          <div style="color:#666b68">Random: ${s.random.meanCaptainPoints} pts</div>
         </div>
       </div>
     `;
