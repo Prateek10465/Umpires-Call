@@ -25,6 +25,39 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  function playerAvatarSvg(name, team) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    const skins = ["#f1c27d", "#e0ac69", "#c68642", "#f6d2b5"];
+    const hairs = ["#1f1b18", "#3b2f2f", "#2c221e", "#4a3728"];
+    const skin = skins[h % skins.length];
+    const hair = hairs[(h >> 2) % hairs.length];
+    const hasBeard = (h % 3) !== 0;
+    const hasCap = (h % 4) === 1;
+    const t = (team || "").toLowerCase();
+    const jersey = t.includes("gujarat") ? "#1b2845" : t.includes("bengaluru") ? "#8b1e24" : "#353534";
+    const trim = t.includes("gujarat") ? "#f4932a" : t.includes("bengaluru") ? "#f5b700" : "#6faae2";
+    return `
+      <svg viewBox="0 0 64 64" width="100%" height="100%" style="border-radius:50%;display:block">
+        <path d="M10 64 C10 47, 54 47, 54 64 Z" fill="${jersey}" />
+        <path d="M24 50 L32 57 L40 50" fill="none" stroke="${trim}" stroke-width="2.5" stroke-linecap="round" />
+        <rect x="27" y="39" width="10" height="9" rx="4" fill="${skin}" />
+        <circle cx="32" cy="28" r="13" fill="${skin}" />
+        ${hasCap
+          ? `<path d="M18 25 C18 14, 46 14, 46 25 Z" fill="${jersey}" /><path d="M17 24 L49 24" stroke="${trim}" stroke-width="3" stroke-linecap="round" />`
+          : `<path d="M19 25 C19 13, 45 13, 45 25 C41 20, 23 20, 19 25 Z" fill="${hair}" />`
+        }
+        <circle cx="27" cy="28" r="1.6" fill="#232624" />
+        <circle cx="37" cy="28" r="1.6" fill="#232624" />
+        ${hasBeard
+          ? `<path d="M21 31 C21 41, 43 41, 43 31 C40 35, 24 35, 21 31 Z" fill="${hair}" opacity="0.88" />`
+          : ``
+        }
+        <path d="M28 34 Q32 37 36 34" fill="none" stroke="#8d5524" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+
   function findMatchups(playerId, limit = 3) {
     const out = [];
     for (const [key, val] of Object.entries(bundle.matchups || {})) {
@@ -400,12 +433,12 @@
           ${cap1 && cap2 ? `
             <div class="pair">
               <div class="av-wrap">
-                <div class="av av-c">${initials(cap1.playerId)}<span class="av-tag">2x C</span></div>
+                <div class="av av-c">${playerAvatarSvg(cap1.playerId, cap1.team)}<span class="av-tag">2x C</span></div>
                 <div class="av-name">${cap1.playerId}</div>
                 <div class="av-pts">${cap1.expectedPoints} pts [${cap1.low}–${cap1.high}]</div>
               </div>
               <div class="av-wrap">
-                <div class="av av-vc">${initials(cap2.playerId)}<span class="av-tag">1.5x VC</span></div>
+                <div class="av av-vc">${playerAvatarSvg(cap2.playerId, cap2.team)}<span class="av-tag">1.5x VC</span></div>
                 <div class="av-name">${cap2.playerId}</div>
                 <div class="av-pts">${cap2.expectedPoints} pts [${cap2.low}–${cap2.high}]</div>
               </div>
