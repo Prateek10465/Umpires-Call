@@ -11,10 +11,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
 from ai.explain import explain
-from engine.aggregates import ensure_player_match_points, infer_player_roles
+from engine.aggregates import compute_venue_profiles, ensure_player_match_points, infer_player_roles
 from engine.captain import rank_captains
 from engine.config import load_app_config, load_scoring_config
 from engine.matchups import get_matchup
+from engine.normalize import canonical_team, canonical_venue
 
 COMMON_ALIASES = {
     "Virat Kohli": "V Kohli",
@@ -66,6 +67,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
     scoring_cfg = load_scoring_config()
     ensure_player_match_points(conn)
     roles = infer_player_roles(conn)
+    venue_profiles = compute_venue_profiles(conn, min_year=2022)
 
     # Active players (appeared in 2023-2026)
     active_rows = conn.execute(
@@ -149,15 +151,18 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
     ).fetchall()
     sample_matches = []
     for mid, mdate, venue, t1, t2 in recent_matches:
+        c_venue = canonical_venue(venue)
+        c_t1 = canonical_team(t1)
+        c_t2 = canonical_team(t2)
         squad = [
-            {"player": r[0], "team": r[1], "role": roles.get(r[0], "BAT")}
+            {"player": r[0], "team": canonical_team(r[1]), "role": roles.get(r[0], "BAT")}
             for r in conn.execute("SELECT player, team FROM match_players WHERE match_id = ?", (mid,))
         ]
         # Compute match-specific captain rankings (strictly pre-match)
         match_picks = rank_captains(
             conn,
             [(s["player"], s["team"]) for s in squad],
-            venue=venue,
+            venue=c_venue,
             before_date=mdate,
             cfg=app_cfg,
         )
@@ -168,9 +173,10 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
         sample_matches.append({
             "matchId": mid,
             "date": mdate,
-            "venue": venue,
-            "team1": t1,
-            "team2": t2,
+            "venue": c_venue,
+            "venueProfile": venue_profiles.get(c_venue),
+            "team1": c_t1,
+            "team2": c_t2,
             "squad": squad,
             "captainRankings": [p.to_dict() for p in match_picks],
             "captainsBrief": brief,

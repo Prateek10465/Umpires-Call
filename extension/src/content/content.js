@@ -513,6 +513,11 @@
       bodyHtml = renderRateMyXI();
     }
 
+    const vp = match?.venueProfile;
+    const venueMicro = vp
+      ? `<div style="font-size:10px;color:#7a8086;margin-bottom:11px">${match.venue.split(",")[0]} · ${vp.bias} (${vp.batSharePct}% bat · ${Math.round(vp.avgMatchPts)} pts/m)</div>`
+      : ``;
+
     dock.innerHTML = `
       <div class="hdr">
         <div class="brand"><span class="logo-dot"></span>UMPIRE'S CALL</div>
@@ -525,6 +530,7 @@
       </div>
       ${collapsed ? "" : `
         <div class="hero">
+          ${venueMicro}
           ${cap1 && cap2 ? `
             <div class="pair">
               <div class="av-wrap">

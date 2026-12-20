@@ -75,8 +75,10 @@
     const c1 = ranks[0];
     const c2 = ranks[1];
 
+    const vp = m.venueProfile;
+    const venueLine = vp ? ` · ${vp.bias} (${vp.batSharePct}% bat)` : "";
     document.getElementById("hero-sec").innerHTML = `
-      <div class="hero-sub">${m.team1} vs ${m.team2}</div>
+      <div class="hero-sub">${m.team1} vs ${m.team2}${venueLine}</div>
       ${c1 && c2 ? `
         <div class="pair">
           <div class="av-wrap">
