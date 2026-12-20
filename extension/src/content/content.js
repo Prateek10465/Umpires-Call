@@ -632,9 +632,10 @@
       ? `<div style="font-size:10px;color:#7a8086;margin-bottom:11px">${match.venue.split(",")[0]} · ${vp.bias} (${vp.batSharePct}% bat · ${Math.round(vp.avgMatchPts)} pts/m)</div>`
       : ``;
 
+    const iconUrl = chrome.runtime.getURL("assets/brand/umpires-call-icon-32.png");
     dock.innerHTML = `
       <div class="hdr">
-        <div class="brand"><span class="logo-dot"></span>UMPIRE'S CALL</div>
+        <div class="brand"><img src="${iconUrl}" alt="" style="width:18px;height:18px;border-radius:4px;display:block" />UMPIRE'S CALL</div>
         <div class="hdr-right">
           <select class="match-sel" id="match-sel">
             ${allMatches.map((m, i) => `<option value="${i}" ${i === matchIdx ? "selected" : ""}>${m.date.slice(5)} · ${teamAbbr(m.team1)} v ${teamAbbr(m.team2)}</option>`).join("")}
