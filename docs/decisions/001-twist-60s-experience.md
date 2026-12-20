@@ -18,13 +18,15 @@ Instead of adding a timer gimmick or pop-up tutorial, we made **"value in under 
    - Attaches the single strongest grounded driver difference vs `#2` (e.g., `High conf · Venue +24.2 · Balanced`).
    - Across all **74 IPL 2026 matches**: **26 Clear Locks**, **37 Slight Edges**, **11 Close Calls**.
 
-2. **Zero-Click Instant Answer in Dock & Popup:**
-   - The verdict banner sits **above** the `2x C` / `1.5x VC` portraits so the user gets their call in the first **5 seconds** of opening the page—no login, no backend wait, no tab switch.
-   - A `2px` orange progress hairline tracks the 3-step 60-second flow inside our existing minimal 3 tabs: **`Picks` (0–20s Lock) → `Why Not?` (20–40s Verify) → `My XI` (40–60s Build)**.
-   - Upgraded the action button to **`↗ Copy 60s Call`**, giving a clipboard-ready summary (Verdict + `2x C` + `1.5x VC` + proof) in one click.
+2. **Engine-Driven Adaptive Routing (Behavior Change, Not Just UI):**
+   - `engine/verdict.py` emits `defaultTab`, `compareTarget`, and `ctaLabel`—so the card **behaves differently** depending on how urgent/close the decision is:
+     - **`Clear Lock`** → opens **`Picks`** with a highlighted marigold **`↗ Lock & Copy`** CTA so you finish in ~5 seconds.
+     - **`Slight Edge`** → opens **`Picks`** with an inline **`Compare #2 →`** shortcut inside the verdict banner.
+     - **`Close Call`** → **automatically opens `Why Not?` pre-selected to `#1 vs #2`** so you settle the toss-up immediately without hunting through tabs.
+   - A `2px` orange progress hairline tracks the 3-step 60-second flow (`Picks → Why Not? → My XI`).
 
-3. **Zero Bloat Kept:**
-   - Preserved the minimal `332px` card, 3 tabs, zero inline event handlers (strict MV3 CSP), and offline precomputed bundle (`1.11 MB`, all 74 IPL 2026 matches).
+3. **Real Elapsed Time-to-Decision Proof (`✓ Locked in Xs`):**
+   - Both the in-page dock and the toolbar popup record `performance.now()` when a match opens and display the real measured elapsed time (`✓ Locked in 8s` / `✓ Done in 8s`) when you copy your call. No fake countdown, no API wait, zero bloat.
 
 ## Why the Architecture Absorbed This Cleanly
 Because `engine/` is UI-independent and precomputed into `extension/data/copilot_bundle.json`, adding `engine/verdict.py` required only a config block (`config/app.json`), one call in `pipeline/export_bundle.py`, and a compact banner in `content.js` / `popup.js`. No backend, no API latency, no rewrite.

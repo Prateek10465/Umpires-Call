@@ -78,6 +78,9 @@
     `<option value="${i}">${m.date.slice(5)} · ${teamAbbr(m.team1)} v ${teamAbbr(m.team2)}</option>`
   ).join("");
 
+  let matchOpenedAt = performance.now();
+  let lockedInSec = null;
+
   function renderMatch(idx) {
     const m = matches[idx];
     if (!m) return;
@@ -88,11 +91,15 @@
     const vp = m.venueProfile;
     const venueLine = vp ? ` · ${vp.bias} (${vp.batSharePct}% bat)` : "";
     const v = m.verdict;
+    const isClearLock = v?.status === "clear_lock";
+    const ctaText = lockedInSec !== null
+      ? `✓ Locked in ${lockedInSec}s`
+      : `↗ ${v?.ctaLabel || "Copy 60s Call"}`;
     const verdictHtml = v ? `
       <div class="verdict-card ${v.status}">
         <div class="v-top">
           <span>${v.label}</span>
-          <span>60s Call</span>
+          <span>${lockedInSec !== null ? `✓ Done in ${lockedInSec}s` : "60s Call"}</span>
         </div>
         <div class="v-headline">${v.headline}</div>
         ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
@@ -114,8 +121,31 @@
             <div class="av-pts">${c2.expectedPoints} pts</div>
           </div>
         </div>
+        <button class="cta-pill ${isClearLock ? "primary" : ""}" id="popup-copy-btn">${ctaText}</button>
       ` : ""}
     `;
+
+    const copyBtn = document.getElementById("popup-copy-btn");
+    if (copyBtn && c1 && c2) {
+      copyBtn.addEventListener("click", async () => {
+        const s = bundle.backtest?.strategies;
+        const vLine = v ? `Verdict (${v.label}): ${v.headline}\n` : "";
+        const card = [
+          `🏏 Umpire's Call — ${m.team1} vs ${m.team2} (${m.date})`,
+          `${vLine}👑 2x C: ${c1.playerId} — ${c1.expectedPoints} pts [${c1.low}–${c1.high}]`,
+          `🥈 1.5x VC: ${c2.playerId} — ${c2.expectedPoints} pts [${c2.low}–${c2.high}]`,
+          s ? `📊 Backtest: ${s.umpire_model.meanCaptainPoints} vs ${s.season_avg.meanCaptainPoints} Season Avg` : "",
+        ].filter(Boolean).join("\n");
+        const elapsed = Math.max(1, Math.round((performance.now() - matchOpenedAt) / 1000));
+        try {
+          await navigator.clipboard.writeText(card);
+          lockedInSec = elapsed;
+          renderMatch(idx);
+        } catch {
+          copyBtn.textContent = "Copy blocked";
+        }
+      });
+    }
 
     document.querySelectorAll(".uc-av-img").forEach((img) => {
       img.addEventListener("error", () => {
@@ -134,7 +164,11 @@
   }
 
   renderMatch(0);
-  matchSel.addEventListener("change", (e) => renderMatch(parseInt(e.target.value, 10) || 0));
+  matchSel.addEventListener("change", (e) => {
+    matchOpenedAt = performance.now();
+    lockedInSec = null;
+    renderMatch(parseInt(e.target.value, 10) || 0);
+  });
 
   const bt = bundle.backtest;
   const reg = bundle.insight?.regressed_pct ?? 92.6;

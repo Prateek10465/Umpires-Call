@@ -31,6 +31,9 @@ def build_verdict(
             "edgePts": 0.0,
             "confidence": "low",
             "reason": "",
+            "defaultTab": "cap",
+            "compareTarget": None,
+            "ctaLabel": "Copy 60s Call",
             "targetSeconds": target_seconds,
         }
 
@@ -48,6 +51,9 @@ def build_verdict(
             "edgePts": top_pts,
             "confidence": top_conf,
             "reason": f"{top_pts:.1f} proj pts · {top_conf} conf",
+            "defaultTab": "cap",
+            "compareTarget": None,
+            "ctaLabel": "Lock & Copy",
             "targetSeconds": target_seconds,
         }
 
@@ -59,14 +65,20 @@ def build_verdict(
         status = "clear_lock"
         label = "Clear Lock"
         headline = f"Lock {top_name} (C) — +{edge:.1f} pts ahead"
+        default_tab = "cap"
+        cta_label = "Lock & Copy"
     elif edge >= slight_edge_pts:
         status = "slight_edge"
         label = "Slight Edge"
         headline = f"Lean {top_name} over {ru_name} (+{edge:.1f})"
+        default_tab = "cap"
+        cta_label = "Copy 60s Call"
     else:
         status = "coin_flip"
         label = "Close Call"
         headline = f"{top_name} vs {ru_name} ({edge:.1f} pt gap)"
+        default_tab = "why"
+        cta_label = "Copy 60s Call"
 
     # Pick the single strongest grounded driver difference vs runner-up
     top_drivers = {d["label"]: float(d["value"]) for d in top.get("drivers", [])}
@@ -99,5 +111,8 @@ def build_verdict(
         "edgePts": edge,
         "confidence": top_conf,
         "reason": " · ".join(reason_parts),
+        "defaultTab": default_tab,
+        "compareTarget": ru_name,
+        "ctaLabel": cta_label,
         "targetSeconds": target_seconds,
     }

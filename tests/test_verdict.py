@@ -25,6 +25,9 @@ def test_verdict_clear_lock():
     assert v["label"] == "Clear Lock"
     assert v["edgePts"] == 10.3
     assert "Form +14.0" in v["reason"]
+    assert v["defaultTab"] == "cap"
+    assert v["ctaLabel"] == "Lock & Copy"
+    assert v["compareTarget"] == "H Klaasen"
     assert v["targetSeconds"] == 60
 
 
@@ -33,6 +36,8 @@ def test_verdict_slight_edge():
     v = build_verdict(picks)
     assert v["status"] == "slight_edge"
     assert v["edgePts"] == 3.7
+    assert v["defaultTab"] == "cap"
+    assert v["compareTarget"] == "Shubman Gill"
 
 
 def test_verdict_close_call():
@@ -41,6 +46,8 @@ def test_verdict_close_call():
     assert v["status"] == "coin_flip"
     assert v["label"] == "Close Call"
     assert v["edgePts"] == 1.8
+    assert v["defaultTab"] == "why"
+    assert v["compareTarget"] == "C Green"
 
 
 def test_verdict_low_conf_downgrades_clear_lock():

@@ -210,7 +210,10 @@
     rankings = match ? match.captainRankings : [];
     rankMap = new Map(rankings.map((r) => [r.playerId, r]));
     squadSet = new Set((match ? match.squad : []).map((s) => s.player));
-    selectedPlayer = null;
+    activeTab = match?.verdict?.defaultTab || "cap";
+    selectedPlayer = match?.verdict?.compareTarget || null;
+    matchOpenedAt = performance.now();
+    lockedInSec = null;
     const gtList = document.getElementById("gt-list");
     const rcbList = document.getElementById("rcb-list");
     if (gtList && rcbList && match) {
@@ -443,9 +446,17 @@
     .brief-pill {
       display: inline-flex; align-items: center; gap: 6px;
       background: #f8fafc; border: 1px solid #edf0f4; border-radius: 999px;
-      padding: 4px 10px; font-size: 10.5px; color: #525860; cursor: pointer;
+      padding: 5px 12px; font-size: 10.5px; font-weight: 700; color: #525860; cursor: pointer;
     }
     .brief-pill:hover { border-color: #f4932a; color: #f4932a; }
+    .brief-pill.primary {
+      background: #f4932a; border-color: #f4932a; color: #ffffff;
+    }
+    .brief-pill.primary:hover { background: #e0821f; color: #ffffff; }
+    .v-jump {
+      background: none; border: none; padding: 0; font-size: 9.5px; font-weight: 800;
+      color: inherit; text-decoration: underline; cursor: pointer;
+    }
 
     .orange-strip {
       background: #f4932a;
@@ -503,9 +514,11 @@
   dock.className = "dock";
   shadow.appendChild(dock);
 
-  let activeTab = "cap";
-  let selectedPlayer = null;
+  let activeTab = match?.verdict?.defaultTab || "cap";
+  let selectedPlayer = match?.verdict?.compareTarget || null;
   let collapsed = false;
+  let matchOpenedAt = performance.now();
+  let lockedInSec = null;
 
   const bt = bundle.backtest?.strategies;
   const btModel = bt?.umpire_model?.meanCaptainPoints ?? 67.64;
@@ -652,17 +665,26 @@
       : ``;
 
     const v = match?.verdict;
+    const verdictBadge = lockedInSec !== null
+      ? `✓ Done in ${lockedInSec}s`
+      : (v?.status === "slight_edge" && v.compareTarget
+          ? `<button class="v-jump" id="v-jump-btn">Compare #2 →</button>`
+          : `60s Call`);
     const verdictHtml = v ? `
       <div class="verdict-card ${v.status}">
         <div class="v-top">
           <span>${v.label}</span>
-          <span>60s Call</span>
+          <span>${verdictBadge}</span>
         </div>
         <div class="v-headline">${v.headline}</div>
         ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
       </div>
     ` : ``;
     const flowPct = activeTab === "cap" ? 33 : activeTab === "why" ? 66 : 100;
+    const isClearLock = v?.status === "clear_lock";
+    const ctaText = lockedInSec !== null
+      ? `✓ Locked in ${lockedInSec}s`
+      : `↗ ${v?.ctaLabel || "Copy 60s Call"}`;
 
     const iconUrl = chrome.runtime.getURL("assets/brand/umpires-call-icon-32.png");
     dock.innerHTML = `
@@ -697,7 +719,7 @@
             </div>
           ` : ""}
           <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
-            <button class="brief-pill" id="share-card-btn">↗ Copy 60s Call</button>
+            <button class="brief-pill ${isClearLock ? "primary" : ""}" id="share-card-btn">${ctaText}</button>
           </div>
         </div>
         <div class="orange-strip">
@@ -765,6 +787,14 @@
         renderDock();
       });
     }
+    const vJumpBtn = shadow.getElementById("v-jump-btn");
+    if (vJumpBtn) {
+      vJumpBtn.addEventListener("click", () => {
+        selectedPlayer = match?.verdict?.compareTarget || null;
+        activeTab = "why";
+        renderDock();
+      });
+    }
     const shareBtn = shadow.getElementById("share-card-btn");
     if (shareBtn) {
       shareBtn.addEventListener("click", async () => {
@@ -776,10 +806,11 @@
           `🥈 1.5x VC: ${cap2.playerId} — ${cap2.expectedPoints} pts [${cap2.low}–${cap2.high}]`,
           `📊 Backtest: ${btModel} vs ${btSeason} Season Avg · ${insightReg}% Trap Rate`,
         ].join("\n");
+        const elapsed = Math.max(1, Math.round((performance.now() - matchOpenedAt) / 1000));
         try {
           await navigator.clipboard.writeText(card);
-          shareBtn.textContent = "✓ Copied!";
-          setTimeout(() => { shareBtn.textContent = "↗ Copy 60s Call"; }, 1600);
+          lockedInSec = elapsed;
+          renderDock();
         } catch {
           shareBtn.textContent = "Copy blocked";
         }
