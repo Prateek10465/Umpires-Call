@@ -84,5 +84,5 @@ pytest -v
 - [Limitations & Unverified Rules](docs/limitations.md)
 - Code Licence: [MIT License](LICENSE) · Dataset Licence: ODC-By 1.0 (*Data from cricsheet.org*)
 
-## Team
-- *(Add team member names & GitHub handles here)*
+## Team — WHYsoCODE
+- **Prateek Parag** ([@Prateek10465](https://github.com/Prateek10465)) — Solo Builder
