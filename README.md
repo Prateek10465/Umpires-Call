@@ -25,8 +25,8 @@
 5. **Offline-First Shadow DOM Extension (`extension/`):** Ships a 324 KB precomputed bundle (`extension/data/copilot_bundle.json`) covering 358 active players and 1,252 matchups, injected via a closed Shadow DOM.
 6. **Grounded AI Explainer & Counterfactual Q&A (`ai/`):** Validates that every number in LLM output appears in the engine's evidence packet, with deterministic offline fallback and cached ElevenLabs TTS.
 
-## Leakage-Free Backtest Results (2022–2026, 367 Matches)
-Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from ball-by-ball data):
+## Leakage-Free Backtest & Empirical Data Insight
+Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from ball-by-ball data across **367 IPL matches, 2022–2026**):
 
 | Strategy | Mean Captain Pts | At 2x (Captain) | Top-3 Hit Rate |
 |---|---:|---:|---:|
@@ -34,6 +34,8 @@ Evaluated under `ruleset_version: dream11-t20-working-2026.1` (computed from bal
 | Season Average Baseline | 62.70 | 125.40 | 18.53% |
 | Career Average Baseline | 59.83 | 119.66 | 17.44% |
 | Random Squad Pick | 53.45 | 106.90 | 11.17% |
+
+**Small-Sample Trap Insight (`python engine/insights.py`):** Across **1,615** batter-bowler pairs with 30+ career balls, **92.6%** of extreme early matchups (`< 12` balls, SR `>= 180` or `<= 80`, `n = 515`) regressed toward the batter's baseline. Empirical-Bayes shrinkage cut out-of-sample strike-rate MAE from **46.5** to **30.3** (**34.8% error reduction**).
 
 ## Quickstart & Reproducibility
 

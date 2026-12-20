@@ -1,0 +1,8 @@
+{
+  "pairs_analyzed": 1615,
+  "extreme_early_pairs": 515,
+  "regressed_pct": 92.6,
+  "raw_sr_mae": 46.5,
+  "shrunk_sr_mae": 30.3,
+  "mae_reduction_pct": 34.8
+}
