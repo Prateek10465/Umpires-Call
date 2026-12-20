@@ -18,7 +18,70 @@
   }
 
   const allMatches = bundle.sampleMatches || [];
-  let matchIdx = 0;
+  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+  function slugifyTeam(name) {
+    return (name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function detectMatchIndex() {
+    if (!allMatches.length) return 0;
+    const urlText = (window.location.href || "").toLowerCase();
+    const bodyText = ((document.title || "") + " " + (document.body?.innerText || "").slice(0, 3500)).toLowerCase();
+
+    let bestIdx = 0;
+    let bestScore = 0;
+
+    allMatches.forEach((m, idx) => {
+      let score = 0;
+      const t1 = (m.team1 || "").toLowerCase();
+      const t2 = (m.team2 || "").toLowerCase();
+      const s1 = slugifyTeam(m.team1);
+      const s2 = slugifyTeam(m.team2);
+
+      // URL slug match (strongest signal on iplt20.com / espncricinfo / cricbuzz)
+      if (urlText.includes(s1)) score += 6;
+      if (urlText.includes(s2)) score += 6;
+
+      // Also check legacy team slug (bangalore vs bengaluru)
+      if (s1.includes("bengaluru") && urlText.includes("bangalore")) score += 6;
+      if (s2.includes("bengaluru") && urlText.includes("bangalore")) score += 6;
+
+      // Page heading / body team names
+      if (bodyText.includes(t1)) score += 3;
+      if (bodyText.includes(t2)) score += 3;
+
+      // Match date check (e.g. "2026-05-29" -> "29 may 2026" or "may 29")
+      if (m.date) {
+        const [yr, mo, dy] = m.date.split("-");
+        const mName = MONTHS[parseInt(mo, 10) - 1];
+        const dayNum = String(parseInt(dy, 10));
+        if (
+          bodyText.includes(m.date) ||
+          bodyText.includes(`${dayNum} ${mName} ${yr}`) ||
+          bodyText.includes(`${mName} ${dayNum}, ${yr}`) ||
+          bodyText.includes(`${dayNum} ${mName}`)
+        ) {
+          score += 10;
+        }
+      }
+
+      // Venue keyword match
+      const venueShort = (m.venue || "").split(",")[0].toLowerCase().trim();
+      if (venueShort.length > 6 && bodyText.includes(venueShort)) {
+        score += 4;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = idx;
+      }
+    });
+
+    return bestScore >= 6 ? bestIdx : 0;
+  }
+
+  let matchIdx = detectMatchIndex();
   let match = allMatches[matchIdx];
   let rankings = match ? match.captainRankings : [];
   let rankMap = new Map(rankings.map((r) => [r.playerId, r]));
@@ -146,11 +209,29 @@
       });
       const sc = document.getElementById("sel-count");
       if (sc) sc.textContent = "0";
-      injectInlinePills();
     }
+    clearInlinePills();
+    injectInlinePills();
   }
 
-  // 1. Whisper-quiet inline pills
+  // Auto-switch match when navigating inside SPAs (e.g. iplt20.com / cricinfo / cricbuzz)
+  let lastUrl = window.location.href;
+  setInterval(() => {
+    if (window.location.href !== lastUrl) {
+      lastUrl = window.location.href;
+      const detected = detectMatchIndex();
+      if (detected !== matchIdx) {
+        setMatchIndex(detected);
+        renderDock();
+      }
+    }
+  }, 1200);
+
+  // Also clear old inline pills when switching matches so pills update immediately
+  function clearInlinePills() {
+    document.querySelectorAll(".uc-inline-pill").forEach((p) => p.remove());
+    document.querySelectorAll("[data-uc-injected]").forEach((el) => delete el.dataset.ucInjected);
+  }
   const inlineStyle = document.createElement("style");
   inlineStyle.textContent = `
     .uc-inline-pill {
