@@ -18,6 +18,16 @@
 - **Off-Season Replay → IPL 2027 Ready:** Because IPL 2027 starts in ~3–4 months (late March 2027), the extension ships 12 completed IPL 2026 matches (all 10 franchises) with **Predicted vs. Actual** verification on `iplt20.com` archives. When IPL 2027 begins, rerunning `python pipeline/build_data.py && python pipeline/export_bundle.py` updates the same live-site extension with zero UI changes.
 - **Snowball Twist:** *(To be documented after the 12:45 PM IST twist reveal in `docs/decisions/`.)*
 
+## Live Extension Screenshots
+
+| Live `iplt20.com` Final (`GT vs RCB`) | Hover Popover (`Actual` inside Interval) |
+|---|---|
+| ![IPL 2026 Final Overlay](docs/screenshots/iplt20-final-overlay.jpg) | ![Hover Matchup Popover](docs/screenshots/iplt20-hover-popover.jpg) |
+
+| Live `iplt20.com` (`DC vs KKR`) | Offline Demo & Live `My XI` (`11/11`) |
+|---|---|
+| ![DC vs KKR Overlay](docs/screenshots/iplt20-dc-kkr-overlay.jpg) | ![Mock Page My XI](docs/screenshots/mock-my-xi.jpg) |
+
 ## Key Features
 1. **Config-Driven Fantasy Points Engine (`engine/points.py`, `config/scoring.json`):** Converts ball-by-ball deliveries into Dream11 T20 fantasy points, excluding super overs and flagging every rule with `verified: true/false` and its source.
 2. **Empirical-Bayes Shrinkage Matchups (`engine/shrinkage.py`, `engine/matchups.py`):** Shrinks small-sample batter-vs-bowler cells toward the batter's baseline and displays an explicit `low` / `medium` / `high` confidence label.
