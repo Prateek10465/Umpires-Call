@@ -95,7 +95,7 @@
     const svg = playerAvatarSvg(name, team);
     if (path) {
       const src = path.startsWith("http") ? path : chrome.runtime.getURL(path);
-      return `<div style="position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;">${svg}<img src="${src}" alt="${name}" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" /></div>`;
+      return `<div style="position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;">${svg}<img class="uc-av-img" src="${src}" alt="${name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" /></div>`;
     }
     return svg;
   }
@@ -555,6 +555,9 @@
       `}
     `;
 
+    shadow.querySelectorAll(".uc-av-img").forEach((img) => {
+      img.addEventListener("error", () => img.remove());
+    });
     shadow.getElementById("toggle-btn").addEventListener("click", () => {
       collapsed = !collapsed;
       renderDock();
