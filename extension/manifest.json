@@ -7,6 +7,8 @@
   "host_permissions": [
     "*://*.espncricinfo.com/*",
     "*://*.cricbuzz.com/*",
+    "*://*.iplt20.com/*",
+    "*://*.dream11.com/*",
     "http://localhost/*",
     "http://127.0.0.1/*",
     "file:///*"
@@ -20,6 +22,8 @@
       "matches": [
         "*://*.espncricinfo.com/*",
         "*://*.cricbuzz.com/*",
+        "*://*.iplt20.com/*",
+        "*://*.dream11.com/*",
         "http://localhost/*",
         "http://127.0.0.1/*",
         "file:///*"
