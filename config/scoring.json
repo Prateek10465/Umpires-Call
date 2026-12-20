@@ -1,0 +1,64 @@
+{
+  "ruleset_version": "dream11-t20-working-2026.1",
+  "description": "Dream11 T20 fantasy scoring rules. Values marked verified=false must be confirmed against dream11.com/fantasy-cricket/point-system or the participant guide.",
+  "exclude_super_overs": true,
+  "include_starting_xi_bonus": true,
+  "multipliers": {
+    "captain": { "value": 2.0, "verified": true, "source": "Dream11 / ICC" },
+    "vice_captain": { "value": 1.5, "verified": true, "source": "Dream11 / ICC" }
+  },
+  "batting": {
+    "run": { "value": 1, "verified": true, "source": "Dream11 T20" },
+    "boundary_bonus": { "value": 4, "verified": false, "source": "Current variant (older page shows +1)" },
+    "six_bonus": { "value": 6, "verified": false, "source": "Current variant (older page shows +2)" },
+    "milestone_bonuses": [
+      { "min_runs": 100, "value": 16, "verified": false, "source": "Snippets; replaces lower milestones (no stacking)" },
+      { "min_runs": 50, "value": 8, "verified": false, "source": "Snippets" },
+      { "min_runs": 30, "value": 4, "verified": false, "source": "Official T20 page lists 30-run bonus; value from snippets" }
+    ],
+    "duck": { "value": -2, "verified": false, "source": "Snippets (older page shows -3); applies to dismissed batters with 0 runs" },
+    "strike_rate": {
+      "min_balls": 10,
+      "tiers": [
+        { "min_sr": 170.0001, "max_sr": 999999, "value": 6, "verified": true, "source": "Official snippet" },
+        { "min_sr": 150.0001, "max_sr": 170.0, "value": 4, "verified": true, "source": "Official snippet" },
+        { "min_sr": 130.0, "max_sr": 150.0, "value": 2, "verified": false, "source": "Tier exists on official page; value unverified" },
+        { "min_sr": 60.0, "max_sr": 70.0, "value": -2, "verified": false, "source": "Other sources" },
+        { "min_sr": 50.0, "max_sr": 59.9999, "value": -4, "verified": false, "source": "Other sources" },
+        { "min_sr": 0.0, "max_sr": 49.9999, "value": -6, "verified": false, "source": "Other sources" }
+      ]
+    }
+  },
+  "bowling": {
+    "dot_ball": { "value": 1, "verified": false, "source": "Working table" },
+    "wicket_excluding_run_out": { "value": 30, "verified": false, "source": "Current variant (older page shows +25)" },
+    "lbw_bowled_bonus": { "value": 8, "verified": false, "source": "Working table" },
+    "wicket_haul_bonuses": [
+      { "min_wickets": 5, "value": 12, "verified": false, "source": "Working table; replaces lower haul bonuses (no stacking)" },
+      { "min_wickets": 4, "value": 8, "verified": false, "source": "Working table" },
+      { "min_wickets": 3, "value": 4, "verified": false, "source": "Working table" }
+    ],
+    "maiden_over": { "value": 12, "verified": false, "source": "Working table" },
+    "economy_rate": {
+      "min_overs": 2.0,
+      "tiers": [
+        { "min_econ": 0.0, "max_econ": 4.9999, "value": 6, "verified": true, "source": "Official tier structure + older source" },
+        { "min_econ": 5.0, "max_econ": 5.9999, "value": 4, "verified": false, "source": "Unverified value" },
+        { "min_econ": 6.0, "max_econ": 7.0, "value": 2, "verified": false, "source": "Unverified value" },
+        { "min_econ": 10.0, "max_econ": 11.0, "value": -2, "verified": true, "source": "Consistent across sources" },
+        { "min_econ": 11.0001, "max_econ": 12.0, "value": -4, "verified": true, "source": "Consistent across sources" },
+        { "min_econ": 12.0001, "max_econ": 999999, "value": -6, "verified": true, "source": "Consistent across sources" }
+      ]
+    }
+  },
+  "fielding": {
+    "catch": { "value": 8, "verified": false, "source": "Working table" },
+    "three_catch_bonus": { "value": 4, "verified": false, "source": "Working table (once per match)" },
+    "stumping": { "value": 12, "verified": false, "source": "Working table" },
+    "run_out_direct_hit": { "value": 12, "verified": false, "source": "Working table (cannot be distinguished in ball-by-ball CSV)" },
+    "run_out_indirect": { "value": 6, "verified": false, "source": "Working table; approximated for all run-outs when direct hit is unknown" }
+  },
+  "other": {
+    "starting_xi": { "value": 4, "verified": false, "source": "Working table; awarded to players in match_players.csv" }
+  }
+}

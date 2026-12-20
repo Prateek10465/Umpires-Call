@@ -1,0 +1,39 @@
+{
+  "app_name": "Umpire's Call",
+  "tagline": "In-page fantasy cricket co-pilot with uncertainty-aware matchups and backtested captain picks",
+  "paths": {
+    "raw_dir": "data/raw/bb-ipl-9b1f59",
+    "sqlite_db": "data/processed/ipl.sqlite",
+    "extension_bundle": "extension/data/copilot_bundle.json",
+    "backtest_results": "data/processed/backtest_results.json"
+  },
+  "phases": {
+    "powerplay": [1, 6],
+    "middle": [7, 15],
+    "death": [16, 20]
+  },
+  "shrinkage": {
+    "prior_balls_batter_bowler": 24,
+    "prior_balls_phase": 30,
+    "prior_matches_venue": 5,
+    "confidence_thresholds": {
+      "high": 36,
+      "medium": 12
+    }
+  },
+  "captain_model": {
+    "recent_matches_window": 10,
+    "recent_decay": 0.85,
+    "weights": {
+      "recent_form": 0.60,
+      "career_baseline": 0.25,
+      "venue_adjustment": 0.15
+    },
+    "min_matches_for_high_conf": 15
+  },
+  "features": {
+    "enable_llm_explain": true,
+    "enable_tts": true,
+    "offline_fallback": true
+  }
+}
