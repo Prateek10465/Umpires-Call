@@ -97,6 +97,10 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  function notifyLineupChange() {
+    window.dispatchEvent(new Event("umpires-call:lineup-change"));
+  }
+
   function resolvePlayerName(rawText) {
     const txt = (rawText || "").trim();
     if (!txt || txt.length > 55) return null;
@@ -212,6 +216,7 @@
     squadSet = new Set((match ? match.squad : []).map((s) => s.player));
     activeTab = match?.verdict?.defaultTab || "cap";
     selectedPlayer = match?.verdict?.compareTarget || null;
+    autoPickStatus = "";
     matchOpenedAt = performance.now();
     lockedInSec = null;
     const gtList = document.getElementById("gt-list");
@@ -220,19 +225,38 @@
       const renderTeam = (teamName, container) => {
         const players = match.squad.filter((s) => s.team === teamName);
         container.innerHTML = players.map((s) =>
-          `<div class="player-item" data-role="${s.role}"><div class="p-left"><div class="avatar">${initials(s.player)}</div><span class="player-name">${s.player}</span></div><div class="p-left"><span class="role-tag">${s.role}</span><button class="sel-btn">+ Pick</button></div></div>`
+          `<div class="player-item" data-role="${s.role}" data-team="${s.team}"><div class="p-left"><div class="avatar">${initials(s.player)}</div><span class="player-name">${s.player}</span></div><div class="p-left"><span class="role-tag">${s.role}</span><button class="pick-btn" type="button" aria-pressed="false">+ Pick</button></div></div>`
         ).join("");
       };
       const bannerTeams = document.querySelector(".match-teams");
       const bannerMeta = document.querySelector(".match-meta");
       if (bannerTeams) bannerTeams.textContent = `${match.team1} vs ${match.team2}`;
       if (bannerMeta) bannerMeta.textContent = `${match.venue} · ${match.date}`;
-      const hdrs = document.querySelectorAll(".team-hdr span:first-child");
-      if (hdrs[0]) hdrs[0].textContent = match.team1;
-      if (hdrs[1]) hdrs[1].textContent = match.team2;
+      const teamCards = document.querySelectorAll(".team-card");
+      [match.team1, match.team2].forEach((teamName, index) => {
+        const card = teamCards[index];
+        if (!card) return;
+        card.dataset.team = teamName;
+        const identity = card.querySelector(".team-identity");
+        if (identity) {
+          const mark = identity.querySelector(".team-mark") || document.createElement("span");
+          mark.className = "team-mark";
+          mark.setAttribute("aria-hidden", "true");
+          mark.textContent = teamAbbr(teamName);
+          identity.replaceChildren(mark, document.createTextNode(` ${teamName}`));
+        }
+        const teamSize = card.querySelector(".team-size");
+        if (teamSize) {
+          const count = teamSize.querySelector("[data-team-count]") || document.createElement("span");
+          count.dataset.teamCount = teamName;
+          count.textContent = "0";
+          const squadSize = match.squad.filter((player) => player.team === teamName).length;
+          teamSize.replaceChildren(count, document.createTextNode(` / ${squadSize} players`));
+        }
+      });
       renderTeam(match.team1, gtList);
       renderTeam(match.team2, rcbList);
-      document.querySelectorAll(".sel-btn").forEach(btn => {
+      document.querySelectorAll(".pick-btn").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const row = btn.closest(".player-item");
@@ -240,12 +264,15 @@
           if (!row.classList.contains("selected") && selectedCount >= 11) return;
           row.classList.toggle("selected");
           btn.textContent = row.classList.contains("selected") ? "Picked" : "+ Pick";
+          btn.setAttribute("aria-pressed", String(row.classList.contains("selected")));
           const sc = document.getElementById("sel-count");
           if (sc) sc.textContent = document.querySelectorAll(".player-item.selected").length;
+          notifyLineupChange();
         });
       });
       const sc = document.getElementById("sel-count");
       if (sc) sc.textContent = "0";
+      notifyLineupChange();
     }
     clearInlinePills();
     injectInlinePills();
@@ -381,24 +408,29 @@
       bottom: 18px;
       right: 18px;
       width: 332px;
+      max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px);
       background: #ffffff;
       color: #353534;
       border: 1px solid #e6ebf1;
       border-radius: 16px;
       box-shadow: 0 22px 50px rgba(30, 41, 59, 0.14);
-      overflow: hidden;
+      overflow: auto;
       font-family: "Inter", system-ui, sans-serif;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       pointer-events: auto;
     }
+    .dock.dragging { transition: none; }
     .hdr {
       display: flex; justify-content: space-between; align-items: center;
       padding: 11px 14px; border-bottom: 1px solid #f1f5f9;
+      cursor: grab; touch-action: none; user-select: none;
     }
+    .dock.dragging .hdr { cursor: grabbing; }
     .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 12px; letter-spacing: 0.3px; }
     .logo-dot { width: 9px; height: 9px; border-radius: 50%; background: #f4932a; }
-    .hdr-right { display: flex; align-items: center; gap: 6px; }
+    .hdr-right { display: flex; align-items: center; gap: 6px; cursor: default; }
     .match-sel {
       border: 1px solid #e2e8f0; border-radius: 999px; padding: 3px 8px;
       font-size: 10px; font-weight: 700; color: #353534; background: #f8fafc; max-width: 145px;
@@ -535,6 +567,16 @@
       font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .action-btn:hover { background: #f4932a; color: #ffffff; }
+    .auto-pick-status {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border: 1px solid #dcebe0;
+      border-radius: 7px;
+      background: #f1f8f2;
+      color: #356846;
+      font-size: 10px;
+      line-height: 1.4;
+    }
     .mode-strip {
       display: inline-flex; background: #f1f5f9; border-radius: 999px;
       padding: 2px; gap: 2px; margin-bottom: 10px;
@@ -563,9 +605,98 @@
   dock.className = "dock";
   shadow.appendChild(dock);
 
+  let dockPosition = null;
+  let dockWasDragged = false;
+  let dragPointerId = null;
+  let dragOffset = { x: 0, y: 0 };
+
+  function clampDockPosition(x, y) {
+    const min = 8;
+    const maxX = Math.max(min, window.innerWidth - dock.offsetWidth - min);
+    const maxY = Math.max(min, window.innerHeight - dock.offsetHeight - min);
+    return {
+      x: Math.min(maxX, Math.max(min, x)),
+      y: Math.min(maxY, Math.max(min, y)),
+    };
+  }
+
+  function applyDockPosition() {
+    if (!dockPosition) return;
+    dockPosition = clampDockPosition(dockPosition.x, dockPosition.y);
+    dock.style.left = `${dockPosition.x}px`;
+    dock.style.top = `${dockPosition.y}px`;
+    dock.style.right = "auto";
+    dock.style.bottom = "auto";
+  }
+
+  function saveDockPosition() {
+    if (!dockPosition) return;
+    chrome.storage.local.set({ dockPosition }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn("[Umpire's Call] Could not save dock position:", chrome.runtime.lastError.message);
+      }
+    });
+  }
+
+  chrome.storage.local.get("dockPosition", (items) => {
+    if (chrome.runtime.lastError) {
+      console.warn("[Umpire's Call] Could not restore dock position:", chrome.runtime.lastError.message);
+      return;
+    }
+    const saved = items && items.dockPosition;
+    if (
+      dragPointerId !== null ||
+      dockWasDragged ||
+      !saved ||
+      !Number.isFinite(saved.x) ||
+      !Number.isFinite(saved.y)
+    ) {
+      return;
+    }
+    dockPosition = saved;
+    applyDockPosition();
+  });
+
+  dock.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.target.closest(".hdr") || event.target.closest(".hdr-right")) return;
+    const rect = dock.getBoundingClientRect();
+    dragPointerId = event.pointerId;
+    dragOffset = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    dock.classList.add("dragging");
+    dock.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+
+  dock.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== dragPointerId) return;
+    dockWasDragged = true;
+    dockPosition = clampDockPosition(event.clientX - dragOffset.x, event.clientY - dragOffset.y);
+    applyDockPosition();
+  });
+
+  function finishDockDrag(event) {
+    if (event.pointerId !== dragPointerId) return;
+    dragPointerId = null;
+    dock.classList.remove("dragging");
+    saveDockPosition();
+  }
+
+  dock.addEventListener("pointerup", finishDockDrag);
+  dock.addEventListener("pointercancel", finishDockDrag);
+  window.addEventListener("resize", () => {
+    if (!dockPosition) return;
+    const previousPosition = { ...dockPosition };
+    applyDockPosition();
+    if (dockPosition.x !== previousPosition.x || dockPosition.y !== previousPosition.y) {
+      saveDockPosition();
+    }
+  });
+
   let activeTab = match?.verdict?.defaultTab || "cap";
   let selectedPlayer = match?.verdict?.compareTarget || null;
   let riskMode = "balanced";
+  let autoPickStatus = "";
+  let autoPickInProgress = false;
   let collapsed = false;
   let matchOpenedAt = performance.now();
   let lockedInSec = null;
@@ -622,11 +753,124 @@
     const picked = [];
     document.querySelectorAll(".player-item.selected").forEach((row) => {
       const nm = row.querySelector(".player-name")?.dataset?.ucInjected || resolvePlayerName(row.querySelector(".player-name")?.textContent);
-      if (nm && (rankMap.has(nm) || bundle.players[nm])) {
+      if (nm && squadSet.has(nm) && (rankMap.has(nm) || bundle.players[nm])) {
         picked.push(rankMap.get(nm) || { playerId: nm, ...bundle.players[nm] });
       }
     });
-    return picked.sort((a, b) => b.expectedPoints - a.expectedPoints);
+    return picked.sort((a, b) => scoreForMode(b, riskMode) - scoreForMode(a, riskMode));
+  }
+
+  function findOptimalXI() {
+    const roleLimits = {
+      WK: { min: 1, max: 4 },
+      BAT: { min: 3, max: 6 },
+      AR: { min: 1, max: 4 },
+      BWL: { min: 3, max: 6 },
+    };
+    const roles = Object.keys(roleLimits);
+    const candidates = (match?.squad || [])
+      .map((s) => {
+        const ranking = rankMap.get(s.player) || bundle.players[s.player];
+        const value = ranking ? Number(scoreForMode(ranking, riskMode)) : NaN;
+        if (!roles.includes(s.role) || !Number.isFinite(value)) return null;
+        return { playerId: s.player, role: s.role, team: s.team, value };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.value - a.value);
+
+    if (candidates.length < 11) return null;
+    const availableRoles = Object.fromEntries(roles.map((role) => [
+      role,
+      candidates.filter((candidate) => candidate.role === role).length,
+    ]));
+    const relaxedRoles = roles.filter((role) => availableRoles[role] < roleLimits[role].min);
+    const searchRoleLimits = Object.fromEntries(roles.map((role) => [
+      role,
+      { ...roleLimits[role], min: Math.min(roleLimits[role].min, availableRoles[role]) },
+    ]));
+
+    const suffixRoles = Array(candidates.length + 1);
+    const suffixValues = Array.from({ length: candidates.length + 1 }, () => Array(12).fill(-Infinity));
+    suffixRoles[candidates.length] = Object.fromEntries(roles.map((role) => [role, 0]));
+    suffixValues[candidates.length][0] = 0;
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      suffixRoles[i] = { ...suffixRoles[i + 1] };
+      suffixRoles[i][candidates[i].role] += 1;
+      suffixValues[i][0] = 0;
+      for (let count = 1; count <= 11; count++) {
+        suffixValues[i][count] = Math.max(
+          suffixValues[i + 1][count],
+          candidates[i].value + suffixValues[i + 1][count - 1],
+        );
+      }
+    }
+
+    const chosen = [];
+    const roleCounts = Object.fromEntries(roles.map((role) => [role, 0]));
+    const teamCounts = new Map();
+    let bestScore = -Infinity;
+    let bestPlayers = null;
+
+    function search(index, total, captainValue, viceCaptainValue) {
+      const slots = 11 - chosen.length;
+      if (slots === 0) {
+        if (roles.some((role) => roleCounts[role] < searchRoleLimits[role].min)) return;
+        const score = total + captainValue + viceCaptainValue * 0.5;
+        if (score > bestScore) {
+          bestScore = score;
+          bestPlayers = chosen.map((player) => player.playerId);
+        }
+        return;
+      }
+      if (candidates.length - index < slots) return;
+
+      let roleDeficit = 0;
+      for (const role of roles) {
+        if (roleCounts[role] + suffixRoles[index][role] < searchRoleLimits[role].min) return;
+        roleDeficit += Math.max(0, searchRoleLimits[role].min - roleCounts[role]);
+      }
+      if (roleDeficit > slots) return;
+
+      let upperCaptain = captainValue;
+      let upperViceCaptain = viceCaptainValue;
+      for (let i = index; i < Math.min(index + slots, index + 2); i++) {
+        const value = candidates[i].value;
+        if (value > upperCaptain) {
+          upperViceCaptain = upperCaptain;
+          upperCaptain = value;
+        } else if (value > upperViceCaptain) {
+          upperViceCaptain = value;
+        }
+      }
+      const optimisticScore =
+        total + suffixValues[index][slots] + upperCaptain + upperViceCaptain * 0.5;
+      if (optimisticScore <= bestScore) return;
+
+      const player = candidates[index];
+      const teamCount = teamCounts.get(player.team) || 0;
+      if (
+        roleCounts[player.role] < searchRoleLimits[player.role].max &&
+        teamCount < 7
+      ) {
+        chosen.push(player);
+        roleCounts[player.role] += 1;
+        teamCounts.set(player.team, teamCount + 1);
+        search(
+          index + 1,
+          total + player.value,
+          Math.max(captainValue, player.value),
+          Math.max(viceCaptainValue, Math.min(captainValue, player.value)),
+        );
+        chosen.pop();
+        roleCounts[player.role] -= 1;
+        if (teamCount === 0) teamCounts.delete(player.team);
+        else teamCounts.set(player.team, teamCount);
+      }
+      search(index + 1, total, captainValue, viceCaptainValue);
+    }
+
+    search(0, 0, -Infinity, -Infinity);
+    return bestPlayers ? { playerIds: bestPlayers, relaxedRoles } : null;
   }
 
   function showPopover(playerId, rect) {
@@ -727,16 +971,22 @@
   function renderRateMyXI() {
     const picked = getPickedPlayers();
     const autoBtn = `<button class="action-btn" id="auto-pick-btn">⚡ Auto-Pick Optimal XI</button>`;
+    const statusHtml = autoPickStatus
+      ? `<div class="auto-pick-status" role="status">${autoPickStatus}</div>`
+      : "";
     if (picked.length === 0) {
-      return `<div class="why-copy">Pick players on the page or auto-fill the top projected XI.</div>${autoBtn}`;
+      return `<div class="why-copy">Pick players on the page or auto-fill the highest-scoring valid XI.</div>${statusHtml}${autoBtn}`;
     }
-    const baseSum = picked.reduce((acc, p) => acc + p.expectedPoints, 0);
-    const total = (baseSum + (picked[0]?.expectedPoints || 0) + (picked[1]?.expectedPoints || 0) * 0.5).toFixed(1);
+    const modeNote = riskMode === "safe" ? "floor" : riskMode === "upside" ? "ceiling" : "expected";
+    const points = (player) => scoreForMode(player, riskMode);
+    const baseSum = picked.reduce((acc, player) => acc + points(player), 0);
+    const total = (baseSum + points(picked[0]) + (picked[1] ? points(picked[1]) * 0.5 : 0)).toFixed(1);
     return `
-      <div class="pick-line"><span><strong>My XI (${picked.length}/11)</strong></span><strong style="color:#f4932a;font-size:14px">${total} pts</strong></div>
-      <div class="pick-line"><span>Best 2x C: <strong>${picked[0].playerId}</strong></span><span>${(picked[0].expectedPoints * 2).toFixed(1)}</span></div>
-      ${picked[1] ? `<div class="pick-line"><span>Best 1.5x VC: <strong>${picked[1].playerId}</strong></span><span>${(picked[1].expectedPoints * 1.5).toFixed(1)}</span></div>` : ""}
-      ${picked.length < 11 ? autoBtn : ""}
+      <div class="pick-line"><span><strong>My XI (${picked.length}/11)</strong> <span style="color:#7a8086">(${modeNote})</span></span><strong style="color:#f4932a;font-size:14px">${total} pts</strong></div>
+      <div class="pick-line"><span>Best 2x C: <strong>${picked[0].playerId}</strong></span><span>${(points(picked[0]) * 2).toFixed(1)}</span></div>
+      ${picked[1] ? `<div class="pick-line"><span>Best 1.5x VC: <strong>${picked[1].playerId}</strong></span><span>${(points(picked[1]) * 1.5).toFixed(1)}</span></div>` : ""}
+      ${statusHtml}
+      ${autoBtn}
     `;
   }
 
@@ -808,7 +1058,7 @@
 
     const iconUrl = chrome.runtime.getURL("assets/brand/umpires-call-icon-32.png");
     dock.innerHTML = `
-      <div class="hdr">
+      <div class="hdr" title="Drag this header to move the panel">
         <div class="brand"><img src="${iconUrl}" alt="" style="width:18px;height:18px;border-radius:4px;display:block" />UMPIRE'S CALL</div>
         <div class="hdr-right">
           <select class="match-sel" id="match-sel">
@@ -861,6 +1111,8 @@
       `}
     `;
 
+    applyDockPosition();
+
     shadow.querySelectorAll(".uc-av-img").forEach((img) => {
       img.addEventListener("error", () => {
         const fb = img.parentElement?.querySelector(".uc-av-fallback");
@@ -882,6 +1134,7 @@
       b.addEventListener("click", () => {
         riskMode = b.dataset.mode;
         selectedPlayer = null;
+        autoPickStatus = "";
         renderDock();
       });
     });
@@ -902,20 +1155,81 @@
     const autoBtn = shadow.getElementById("auto-pick-btn");
     if (autoBtn) {
       autoBtn.addEventListener("click", () => {
-        const top11Ids = new Set(rankings.slice(0, 11).map(r => r.playerId));
-        document.querySelectorAll(".player-item").forEach(row => {
-          const nm = row.querySelector(".player-name")?.dataset?.ucInjected || resolvePlayerName(row.querySelector(".player-name")?.textContent);
-          const btn = row.querySelector(".sel-btn");
-          if (nm && top11Ids.has(nm)) {
-            row.classList.add("selected");
-            if (btn) btn.textContent = "Picked";
-          } else {
-            row.classList.remove("selected");
-            if (btn) btn.textContent = "+ Pick";
-          }
+        const optimalXI = findOptimalXI();
+        if (!optimalXI) {
+          autoPickStatus = "Could not build a valid XI from this match's squad and projections.";
+          renderDock();
+          return;
+        }
+
+        const rowsByPlayer = new Map();
+        document.querySelectorAll(".player-item").forEach((row) => {
+          const nameNode = row.querySelector(".player-name");
+          const playerId = nameNode?.dataset?.ucInjected || resolvePlayerName(nameNode?.textContent);
+          if (!playerId) return;
+          if (!rowsByPlayer.has(playerId)) rowsByPlayer.set(playerId, []);
+          rowsByPlayer.get(playerId).push(row);
         });
-        const sc = document.getElementById("sel-count");
-        if (sc) sc.textContent = document.querySelectorAll(".player-item.selected").length;
+
+        const matchRows = [];
+        for (const squadPlayer of match?.squad || []) {
+          const rows = rowsByPlayer.get(squadPlayer.player) || [];
+          for (const row of rows) {
+            if (!matchRows.includes(row)) matchRows.push(row);
+          }
+        }
+        if (matchRows.length < (match?.squad || []).length) {
+          autoPickStatus = "This page does not show the full match squad, so a valid XI cannot be applied here.";
+          renderDock();
+          return;
+        }
+        const selectedRows = new Set();
+        for (const playerId of optimalXI.playerIds) {
+          const row = (rowsByPlayer.get(playerId) || []).find((candidate) =>
+            matchRows.includes(candidate) && candidate.querySelector(".pick-btn") && !candidate.querySelector(".pick-btn").disabled
+          );
+          if (!row) {
+            autoPickStatus = "This page does not expose compatible pick buttons for the optimal XI. Try the demo roster.";
+            renderDock();
+            return;
+          }
+          selectedRows.add(row);
+        }
+
+        const canToggleAll = matchRows.every((row) => {
+          const button = row.querySelector(".pick-btn");
+          return button && !button.disabled;
+        });
+        if (!canToggleAll) {
+          autoPickStatus = "This page does not expose compatible pick buttons for the full squad. Try the demo roster.";
+          renderDock();
+          return;
+        }
+
+        autoPickInProgress = true;
+        try {
+          matchRows.forEach((row) => {
+            if (row.classList.contains("selected") && !selectedRows.has(row)) {
+              row.querySelector(".pick-btn").click();
+            }
+          });
+          matchRows.forEach((row) => {
+            if (!row.classList.contains("selected") && selectedRows.has(row)) {
+              row.querySelector(".pick-btn").click();
+            }
+          });
+        } finally {
+          autoPickInProgress = false;
+        }
+
+        const appliedCount = Array.from(selectedRows).filter((row) => row.classList.contains("selected")).length;
+        if (appliedCount !== 11) {
+          autoPickStatus = "The page did not confirm all 11 picks. Check the match roster and try again.";
+        } else if (optimalXI.relaxedRoles.length) {
+          autoPickStatus = `Picked 11 using ${riskMode} projections. Role minimum relaxed: ${optimalXI.relaxedRoles.join(", ")} unavailable in squad data.`;
+        } else {
+          autoPickStatus = `Picked 11 players using ${riskMode} projections and role/team limits.`;
+        }
         renderDock();
       });
     }
@@ -953,12 +1267,16 @@
   renderDock();
 
   document.addEventListener("click", (e) => {
+    if (autoPickInProgress) return;
     if (e.target.closest && e.target.closest(".player-item")) {
       setTimeout(() => {
-        if (activeTab === "xi") renderDock();
+        if (activeTab === "xi") {
+          autoPickStatus = "";
+          renderDock();
+        }
       }, 20);
     }
-  });
+  }, true);
 
   let activeHover = null;
   document.addEventListener("mouseover", (e) => {

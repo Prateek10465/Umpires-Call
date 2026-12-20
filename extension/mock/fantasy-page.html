@@ -2,225 +2,1032 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>DreamXI Matchday — GT vs RCB (IPL 2026 Final)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#123f34" />
+  <title>Build your XI | Umpire's Call</title>
   <style>
     :root {
-      --bg: #f4f5ef;
+      color-scheme: light;
+      --page: #f5f7f4;
       --surface: #ffffff;
-      --ink: #232624;
-      --muted: #666b68;
-      --border: #e2e4da;
-      --amber: #f59d30;
-      --sage: #548871;
-      --sky: #9fc7df;
-      --violet: #8c61ff;
+      --ink: #1c2824;
+      --muted: #718078;
+      --line: #e6ebe7;
+      --green: #17684f;
+      --green-dark: #123f34;
+      --green-soft: #e8f4ed;
+      --orange: #f39a35;
+      --purple: #674275;
+      --shadow: 0 12px 32px rgba(19, 50, 39, 0.07);
     }
+
     * { box-sizing: border-box; }
     body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
+      min-width: 320px;
       margin: 0;
-      padding: 0;
-      min-height: 100vh;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
     }
+    button, input { font: inherit; }
+    button { color: inherit; }
     .topbar {
-      background: #ffffff;
-      padding: 13px 28px;
+      height: 62px;
+      padding: 0 max(24px, calc((100% - 1120px) / 2));
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { font-weight: 800; letter-spacing: 0.4px; font-size: 15px; color: var(--ink); }
-    .brand span { color: var(--amber); }
-    .match-banner {
-      background: var(--sage);
-      color: #ffffff;
-      padding: 22px 28px;
-      border-bottom: 3px solid var(--amber);
-    }
-    .match-inner { max-width: 980px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
-    .match-teams { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
-    .match-meta { font-size: 13px; color: #e8efe9; margin-top: 4px; }
-    .pill {
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      color: #ffffff;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-    .main { max-width: 980px; margin: 22px auto; padding: 0 18px 90px; }
-    .controls {
-      display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .tabs { display: flex; gap: 6px; }
-    .tab {
+      gap: 20px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 7px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 850; letter-spacing: .07em; }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: white;
+      background: var(--green-dark);
+      font-size: 11px;
+      letter-spacing: -.04em;
+    }
+    .brand-sub { margin-left: -5px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .13em; }
+    .top-actions { display: flex; align-items: center; gap: 18px; }
+    .selection-counter { color: var(--muted); font-size: 12px; }
+    .selection-counter strong { color: var(--green); font-size: 14px; }
+    .reset-btn {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
       border-radius: 8px;
+      background: white;
+      color: var(--muted);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      color: var(--muted);
-      transition: all 0.12s ease;
     }
-    .tab:hover { border-color: var(--sage); color: var(--ink); }
-    .tab.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
-    .hint { font-size: 12px; color: var(--muted); }
-    .squad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    @media (max-width: 740px) { .squad-grid { grid-template-columns: 1fr; } }
-    .team-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .reset-btn:hover { border-color: #b7c8be; color: var(--ink); }
+
+    .match-banner {
+      position: relative;
       overflow: hidden;
-      box-shadow: 0 4px 16px rgba(35, 38, 36, 0.05);
+      color: #fff;
+      background: var(--green-dark);
+      border-bottom: 3px solid var(--orange);
+    }
+    .match-banner::after {
+      position: absolute;
+      top: -150px;
+      right: max(-80px, calc((100% - 1260px) / 2));
+      width: 360px;
+      height: 360px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 50%;
+      box-shadow: 0 0 0 36px rgba(255,255,255,.025), 0 0 0 72px rgba(255,255,255,.02);
+      content: "";
+      pointer-events: none;
+    }
+    .match-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: auto;
+      padding: 25px 24px 27px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+    }
+    .eyebrow { margin-bottom: 8px; color: #c1d9cd; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .match-teams { font-size: clamp(20px, 3vw, 27px); font-weight: 820; letter-spacing: -.045em; }
+    .match-meta { margin-top: 7px; color: #d3e2d9; font-size: 12px; }
+    .match-status {
+      flex: 0 0 auto;
+      padding: 9px 13px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      background: rgba(255,255,255,.09);
+      color: #f2fff5;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 126px; }
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 21px; letter-spacing: -.04em; }
+    .section-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .pitch-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .pitch-dot { width: 7px; height: 7px; border-radius: 50%; background: #64b47c; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .role-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: #65736b;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .tab:hover { border-color: #b7c8be; color: var(--ink); }
+    .tab.active { border-color: var(--green-dark); background: var(--green-dark); color: #fff; }
+    .tab-count { opacity: .7; font-size: 10px; }
+    .search-wrap { position: relative; width: min(230px, 100%); }
+    .search-icon { position: absolute; top: 9px; left: 11px; color: #8a978f; font-size: 13px; pointer-events: none; }
+    .search {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 32px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .search:focus { border-color: #7bac91; box-shadow: 0 0 0 3px rgba(23,104,79,.09); }
+
+    .squad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .team-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
     }
     .team-hdr {
-      padding: 13px 16px;
-      font-weight: 800;
-      font-size: 14px;
+      min-height: 53px;
+      padding: 0 15px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      color: white;
     }
-    .team-hdr.gt { background: #353534; color: #f4f5ef; border-bottom: 3px solid var(--amber); }
-    .team-hdr.rcb { background: #4b3158; color: #f4f5ef; border-bottom: 3px solid var(--violet); }
+    .team-hdr.gt { border-bottom: 3px solid var(--orange); background: #293833; }
+    .team-hdr.rcb { border-bottom: 3px solid #a68bb2; background: #44304c; }
+    .team-identity { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 800; }
+    .team-mark {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.27);
+      border-radius: 8px;
+      background: rgba(255,255,255,.11);
+      font-size: 9px;
+      font-weight: 850;
+    }
+    .team-size { color: rgba(255,255,255,.72); font-size: 10px; }
+    .team-list { min-height: 120px; }
     .player-item {
+      min-height: 48px;
+      padding: 0 13px;
+      display: flex;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 16px;
-      border-bottom: 1px solid #f0f1eb;
-      cursor: pointer;
-      transition: background 0.12s ease;
+      gap: 8px;
+      border-bottom: 1px solid #eff2ef;
+      transition: background .12s;
     }
-    .player-item:last-child { border-bottom: none; }
-    .player-item:hover { background: #f8f9f4; }
-    .player-item.selected { background: #fff7eb; }
-    .p-left { display: flex; align-items: center; gap: 10px; }
+    .player-item:last-child { border-bottom: 0; }
+    .player-item:hover { background: #f8faf8; }
+    .player-item.selected { background: #f0f8f2; }
+    .p-left, .p-right { min-width: 0; display: flex; align-items: center; }
+    .p-left { gap: 9px; }
+    .p-right { gap: 8px; }
     .avatar {
-      width: 30px; height: 30px; border-radius: 50%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--ink);
-      font-size: 10.5px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
+      width: 29px;
+      height: 29px;
+      flex: 0 0 29px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e4e9e5;
+      border-radius: 50%;
+      background: #f4f6f3;
+      color: #59665f;
+      font-size: 9px;
+      font-weight: 800;
     }
-    .player-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+    .player-name { overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
     .role-tag {
-      font-size: 10px; font-weight: 700; padding: 2px 7px;
-      border-radius: 5px; background: var(--bg); color: var(--muted);
-      letter-spacing: 0.3px;
+      min-width: 34px;
+      padding: 4px 5px;
+      border-radius: 5px;
+      background: #f1f4f1;
+      color: #647169;
+      font-size: 9px;
+      font-weight: 850;
+      text-align: center;
     }
-    .sel-btn {
-      font-size: 11px; font-weight: 700; padding: 4px 11px;
-      border-radius: 6px; border: 1px solid var(--border);
-      background: #ffffff; color: var(--ink); cursor: pointer;
-      transition: all 0.12s ease;
+    .pick-btn {
+      min-width: 61px;
+      height: 27px;
+      padding: 0 8px;
+      border: 1px solid #dfe7e1;
+      border-radius: 7px;
+      background: white;
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .12s, border-color .12s;
     }
-    .sel-btn:hover { border-color: var(--sage); color: var(--sage); }
-    .player-item.selected .sel-btn {
-      background: var(--sage); color: #ffffff; border-color: var(--sage);
+    .pick-btn:hover { border-color: #76a98a; background: #f5faf6; }
+    .player-item.selected .pick-btn { border-color: var(--green); background: var(--green); color: white; }
+    .empty-state { padding: 22px 14px; color: var(--muted); font-size: 12px; text-align: center; }
+    .notice { min-height: 18px; margin-top: 10px; color: #a64c27; font-size: 11px; }
+
+    .view-switch {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #edf1ed;
+    }
+    .view-btn {
+      min-height: 31px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #6b7971;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .view-btn.active { background: white; color: var(--green-dark); box-shadow: 0 1px 4px rgba(20,50,37,.11); }
+    .pitch-view { margin-top: 2px; }
+    .pitch-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 13px;
+    }
+    .pitch-heading { font-size: 15px; font-weight: 850; letter-spacing: -.025em; }
+    .pitch-subheading { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .captain-controls { display: flex; gap: 8px; }
+    .captain-field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 750; }
+    .captain-field select {
+      max-width: 154px;
+      height: 34px;
+      padding: 0 25px 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .captain-field select:focus { border-color: #7bac91; }
+    .pitch-stage {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: 690px;
+      padding: 18px 22px;
+      border: 1px solid rgba(15,86,42,.35);
+      border-radius: 17px;
+      background:
+        radial-gradient(ellipse at 48% 47%, rgba(52,164,84,.72) 0%, rgba(16,132,59,.55) 49%, transparent 76%),
+        repeating-linear-gradient(3deg, rgba(255,255,255,.025) 0 2px, transparent 2px 6px),
+        linear-gradient(145deg, #087337, #05622e 70%, #075d2b);
+      box-shadow: 0 14px 34px rgba(6,82,39,.2);
+    }
+    .pitch-stage::before, .pitch-stage::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      pointer-events: none;
+    }
+    .pitch-stage::before {
+      top: -19%;
+      left: 12%;
+      width: 76%;
+      height: 138%;
+      border: 2px solid rgba(194,242,196,.35);
+      border-radius: 50%;
+    }
+    .pitch-stage::after {
+      top: -5%;
+      left: 22%;
+      width: 56%;
+      height: 110%;
+      border: 1px solid rgba(194,242,196,.13);
+      border-radius: 50%;
+    }
+    .pitch-strip {
+      position: absolute;
+      z-index: -1;
+      top: 34%;
+      bottom: 17%;
+      left: 50%;
+      width: 14%;
+      min-width: 82px;
+      transform: translateX(-50%);
+      border: 1px solid rgba(235,247,205,.18);
+      background: rgba(224,241,192,.07);
+    }
+    .pitch-strip::before, .pitch-strip::after {
+      position: absolute;
+      right: 0;
+      left: 0;
+      height: 1px;
+      background: rgba(235,247,205,.2);
+      content: "";
+    }
+    .pitch-strip::before { top: 10%; }
+    .pitch-strip::after { bottom: 10%; }
+    .pitch-roles {
+      position: relative;
+      z-index: 1;
+      min-height: 650px;
+      display: grid;
+      grid-template-rows: repeat(4, minmax(145px, 1fr));
+    }
+    .pitch-role {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      border-bottom: 1px solid rgba(222,248,221,.12);
+    }
+    .pitch-role:last-child { border-bottom: 0; }
+    .pitch-role-title {
+      color: #effff0;
+      font-size: 10px;
+      font-weight: 850;
+      letter-spacing: .09em;
+      text-shadow: 0 1px 3px rgba(0,0,0,.24);
+    }
+    .pitch-players {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .pitch-player {
+      position: relative;
+      width: 96px;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: white;
+      text-align: center;
+      text-shadow: 0 1px 3px rgba(0,0,0,.38);
+    }
+    .pitch-avatar {
+      position: relative;
+      width: 47px;
+      height: 48px;
+      margin: 3px auto 0;
+      overflow: hidden;
+      border-radius: 24px 24px 7px 7px;
+      background: linear-gradient(145deg, rgba(245,248,224,.9), rgba(114,180,132,.8));
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    .pitch-avatar::before {
+      position: absolute;
+      top: 7px;
+      left: 16px;
+      width: 16px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e8c7a6;
+      box-shadow: inset 0 3px 0 rgba(68,47,37,.22);
+      content: "";
+    }
+    .pitch-avatar::after {
+      position: absolute;
+      right: 5px;
+      bottom: -7px;
+      left: 5px;
+      height: 25px;
+      border-radius: 14px 14px 2px 2px;
+      background: rgba(24,70,53,.86);
+      content: "";
+    }
+    .pitch-team {
+      position: absolute;
+      top: 35px;
+      left: 1px;
+      padding: 3px 5px;
+      border-radius: 3px;
+      background: #f4f7ed;
+      color: #34443b;
+      font-size: 8px;
+      font-weight: 900;
+      text-shadow: none;
+    }
+    .pitch-badge {
+      position: absolute;
+      top: -1px;
+      right: 12px;
+      width: 21px;
+      height: 21px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.55);
+      border-radius: 50%;
+      background: #20342b;
+      color: white;
+      font-size: 9px;
+      font-weight: 900;
+      text-shadow: none;
+    }
+    .pitch-name {
+      width: 100%;
+      overflow: hidden;
+      margin-top: 1px;
+      padding: 4px 5px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 999px;
+      background: rgba(49,47,55,.87);
+      font-size: 9px;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pitch-team-name { margin-top: 3px; color: rgba(242,255,240,.79); font-size: 8px; font-weight: 700; }
+    .pitch-empty {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      width: min(290px, calc(100% - 32px));
+      padding: 13px 15px;
+      transform: translate(-50%, -50%);
+      border: 1px solid rgba(255,255,255,.26);
+      border-radius: 10px;
+      background: rgba(9,65,35,.88);
+      color: #f2fff1;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .team-dock {
+      position: fixed;
+      z-index: 5;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding: 12px 24px max(12px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 -8px 28px rgba(19,50,39,.06);
+      backdrop-filter: blur(12px);
+    }
+    .dock-inner { max-width: 1072px; margin: auto; display: flex; align-items: center; gap: 22px; }
+    .dock-progress { min-width: 152px; }
+    .dock-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 10px; font-weight: 800; }
+    .dock-label span:last-child { color: var(--muted); font-weight: 700; }
+    .progress-track { height: 5px; overflow: hidden; border-radius: 9px; background: #edf1ed; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--green); transition: width .2s ease; }
+    .role-progress { flex: 1; display: flex; align-items: center; justify-content: center; gap: 18px; }
+    .role-progress-item { display: flex; align-items: center; gap: 5px; color: #77847c; font-size: 10px; }
+    .role-progress-item strong { color: var(--ink); font-size: 11px; }
+    .role-progress-item.complete strong { color: var(--green); }
+    .dock-cta { min-width: 154px; height: 38px; border: 0; border-radius: 8px; background: var(--green-dark); color: white; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .dock-cta:disabled { background: #e7ece8; color: #9aa59e; cursor: not-allowed; }
+
+    @media (max-width: 740px) {
+      .topbar { height: 56px; padding: 0 16px; }
+      .brand-sub { display: none; }
+      .top-actions { gap: 10px; }
+      .reset-btn { padding: 7px 9px; }
+      .match-inner { align-items: flex-start; flex-direction: column; padding: 21px 16px 23px; gap: 13px; }
+      .match-status { font-size: 9px; }
+      .main { padding: 20px 14px 120px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+      .view-switch { align-self: stretch; }
+      .view-btn { flex: 1; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .search-wrap { width: 100%; }
+      .squad-grid { grid-template-columns: 1fr; gap: 12px; }
+      .pitch-toolbar { align-items: flex-start; flex-direction: column; }
+      .captain-controls { width: 100%; }
+      .captain-field { flex: 1; min-width: 0; }
+      .captain-field select { width: 100%; min-width: 0; }
+      .pitch-stage { min-height: 710px; padding: 12px 8px; }
+      .pitch-roles { min-height: 682px; grid-template-rows: repeat(4, minmax(155px, 1fr)); }
+      .pitch-player { width: 78px; }
+      .pitch-strip { width: 19%; }
+      .pitch-name { font-size: 8px; }
+      .team-dock { padding-right: 14px; padding-left: 14px; }
+      .dock-inner { flex-wrap: wrap; gap: 10px 14px; }
+      .dock-progress { flex: 1; }
+      .role-progress { order: 3; flex-basis: 100%; justify-content: space-between; }
+      .dock-cta { min-width: 130px; }
+    }
+    @media (max-width: 390px) {
+      .topbar { padding: 0 11px; }
+      .brand { gap: 7px; font-size: 11px; }
+      .selection-counter { font-size: 10px; }
+      .main { padding-right: 10px; padding-left: 10px; }
+      .role-tabs { gap: 4px; }
+      .tab { gap: 5px; padding: 0 9px; }
+      .captain-controls { gap: 5px; }
+      .captain-field { align-items: flex-start; flex-direction: column; }
+      .pitch-player { width: 72px; }
+      .team-dock { padding-right: 10px; padding-left: 10px; }
+      .role-progress { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">FANTASY<span>XI</span> · MATCHDAY</div>
-    <div style="font-size:12px;color:#666b68">Selected: <strong id="sel-count" style="color:#548871">0</strong> / 11</div>
-  </div>
-  <div class="match-banner">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">UC</span> UMPIRE'S CALL <span class="brand-sub">FANTASY LAB</span></div>
+    <div class="top-actions">
+      <div class="selection-counter">Your XI: <strong id="sel-count">0</strong><span> / 11</span></div>
+      <button class="reset-btn" id="reset-btn" type="button">Reset picks</button>
+    </div>
+  </header>
+
+  <section class="match-banner" aria-label="Match details">
     <div class="match-inner">
       <div>
-        <div class="match-teams">Gujarat Titans vs Royal Challengers Bengaluru</div>
-        <div class="match-meta">IPL 2026 Final · Narendra Modi Stadium, Ahmedabad · 2026-05-31</div>
+        <div class="eyebrow">IPL 2026 · Final</div>
+        <div class="match-teams">Gujarat Titans <span aria-hidden="true">vs</span> Royal Challengers Bengaluru</div>
+        <div class="match-meta">Narendra Modi Stadium, Ahmedabad <span aria-hidden="true">·</span> 31 May 2026</div>
       </div>
-      <div class="pill">Confirmed Playing Squads</div>
+      <div class="match-status">Playing squads confirmed</div>
     </div>
-  </div>
-  <div class="main">
-    <div class="controls">
-      <div class="tabs" id="role-tabs">
-        <button class="tab active" data-role="ALL">ALL</button>
-        <button class="tab" data-role="WK">WK</button>
-        <button class="tab" data-role="BAT">BAT</button>
-        <button class="tab" data-role="AR">AR</button>
-        <button class="tab" data-role="BWL">BWL</button>
+  </section>
+
+  <main class="main">
+    <div class="section-heading">
+      <div>
+        <h1>Build your XI</h1>
+        <p class="section-subtitle">Choose 11 players. Balance your roles and select no more than 7 from either side.</p>
       </div>
-      <div class="hint">Hover any player to inspect shrunk matchups &amp; captaincy confidence</div>
+      <div class="view-switch" role="tablist" aria-label="Team view">
+        <button class="view-btn active" type="button" role="tab" data-view="players" aria-selected="true">Player list</button>
+        <button class="view-btn" type="button" role="tab" data-view="pitch" aria-selected="false">Pitch preview</button>
+      </div>
     </div>
-    <div class="squad-grid">
-      <div class="team-card">
-        <div class="team-hdr gt"><span>Gujarat Titans</span><span style="font-size:11px;opacity:0.8">12 Players</span></div>
-        <div class="team-list" id="gt-list">
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">SG</div><span class="player-name">Shubman Gill</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">BS</div><span class="player-name">B Sai Sudharsan</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="WK"><div class="p-left"><div class="avatar">JB</div><span class="player-name">JC Buttler</span></div><div class="p-left"><span class="role-tag">WK</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">RK</div><span class="player-name">Rashid Khan</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">KR</div><span class="player-name">K Rabada</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">JH</div><span class="player-name">JO Holder</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">WS</div><span class="player-name">Washington Sundar</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">RT</div><span class="player-name">R Tewatia</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">MS</div><span class="player-name">Mohammed Siraj</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">PK</div><span class="player-name">M Prasidh Krishna</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">AK</div><span class="player-name">Arshad Khan</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">NS</div><span class="player-name">N Sindhu</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
+
+    <div class="player-view" id="player-view" role="tabpanel">
+      <div class="toolbar">
+        <div class="role-tabs" id="role-tabs" aria-label="Filter players by role">
+          <button class="tab active" type="button" data-role="ALL" aria-pressed="true">ALL <span class="tab-count" data-count="ALL">24</span></button>
+          <button class="tab" type="button" data-role="WK" aria-pressed="false">WK <span class="tab-count" data-count="WK">2</span></button>
+          <button class="tab" type="button" data-role="BAT" aria-pressed="false">BAT <span class="tab-count" data-count="BAT">7</span></button>
+          <button class="tab" type="button" data-role="AR" aria-pressed="false">AR <span class="tab-count" data-count="AR">7</span></button>
+          <button class="tab" type="button" data-role="BWL" aria-pressed="false">BWL <span class="tab-count" data-count="BWL">8</span></button>
+        </div>
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input class="search" id="player-search" type="search" placeholder="Search players" aria-label="Search players" />
+        </label>
+      </div>
+
+      <section class="squad-grid" aria-label="Available players">
+        <article class="team-card" data-team="GT">
+          <header class="team-hdr gt">
+            <div class="team-identity"><span class="team-mark" aria-hidden="true">GT</span> Gujarat Titans</div>
+            <span class="team-size"><span data-team-count="GT">0</span> / 12 players</span>
+          </header>
+          <div class="team-list" id="gt-list"></div>
+        </article>
+        <article class="team-card" data-team="RCB">
+          <header class="team-hdr rcb">
+            <div class="team-identity"><span class="team-mark" aria-hidden="true">RCB</span> Royal Challengers Bengaluru</div>
+            <span class="team-size"><span data-team-count="RCB">0</span> / 12 players</span>
+          </header>
+          <div class="team-list" id="rcb-list"></div>
+        </article>
+      </section>
+      <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    </div>
+
+    <section class="pitch-view" id="pitch-view" role="tabpanel" hidden>
+      <div class="pitch-toolbar">
+        <div>
+          <div class="pitch-heading">Your XI on the field</div>
+          <div class="pitch-subheading">Players are grouped by role. Choose a captain and vice-captain for your team.</div>
+        </div>
+        <div class="captain-controls">
+          <label class="captain-field">Captain
+            <select id="captain-select" aria-label="Choose captain">
+              <option value="">Not selected</option>
+            </select>
+          </label>
+          <label class="captain-field">Vice-captain
+            <select id="vice-captain-select" aria-label="Choose vice-captain">
+              <option value="">Not selected</option>
+            </select>
+          </label>
         </div>
       </div>
-      <div class="team-card">
-        <div class="team-hdr rcb"><span>Royal Challengers Bengaluru</span><span style="font-size:11px;opacity:0.8">12 Players</span></div>
-        <div class="team-list" id="rcb-list">
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">VK</div><span class="player-name">V Kohli</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">RP</div><span class="player-name">RM Patidar</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">DP</div><span class="player-name">D Padikkal</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="WK"><div class="p-left"><div class="avatar">JS</div><span class="player-name">JM Sharma</span></div><div class="p-left"><span class="role-tag">WK</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BAT"><div class="p-left"><div class="avatar">TD</div><span class="player-name">TH David</span></div><div class="p-left"><span class="role-tag">BAT</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">KP</div><span class="player-name">KH Pandya</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">RS</div><span class="player-name">R Shepherd</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="AR"><div class="p-left"><div class="avatar">VI</div><span class="player-name">VR Iyer</span></div><div class="p-left"><span class="role-tag">AR</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">JH</div><span class="player-name">JR Hazlewood</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">BK</div><span class="player-name">B Kumar</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">JD</div><span class="player-name">JA Duffy</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
-          <div class="player-item" data-role="BWL"><div class="p-left"><div class="avatar">RS</div><span class="player-name">Rasikh Salam</span></div><div class="p-left"><span class="role-tag">BWL</span><button class="sel-btn">+ Pick</button></div></div>
+      <div class="pitch-stage" aria-label="Cricket field team formation">
+        <div class="pitch-strip" aria-hidden="true"></div>
+        <div class="pitch-roles">
+          <section class="pitch-role" data-pitch-role="WK">
+            <div class="pitch-role-title">WICKET-KEEPERS</div>
+            <div class="pitch-players"></div>
+          </section>
+          <section class="pitch-role" data-pitch-role="BAT">
+            <div class="pitch-role-title">BATTERS</div>
+            <div class="pitch-players"></div>
+          </section>
+          <section class="pitch-role" data-pitch-role="AR">
+            <div class="pitch-role-title">ALL ROUNDERS</div>
+            <div class="pitch-players"></div>
+          </section>
+          <section class="pitch-role" data-pitch-role="BWL">
+            <div class="pitch-role-title">BOWLERS</div>
+            <div class="pitch-players"></div>
+          </section>
+        </div>
+        <div class="pitch-empty" id="pitch-empty">Pick players from the squad list to see your formation here.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="team-dock">
+    <div class="dock-inner">
+      <div class="dock-progress">
+        <div class="dock-label"><span>TEAM PROGRESS</span><span id="progress-label">0 of 11 picked</span></div>
+        <div class="progress-track" role="progressbar" aria-label="Team selection progress" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0">
+          <div class="progress-fill" id="progress-fill"></div>
         </div>
       </div>
+      <div class="role-progress" aria-label="Role selection counts">
+        <div class="role-progress-item" data-role-progress="WK"><strong>0/1</strong> WK</div>
+        <div class="role-progress-item" data-role-progress="BAT"><strong>0/3</strong> BAT</div>
+        <div class="role-progress-item" data-role-progress="AR"><strong>0/1</strong> AR</div>
+        <div class="role-progress-item" data-role-progress="BWL"><strong>0/3</strong> BWL</div>
+      </div>
+      <button class="dock-cta" id="review-btn" type="button" disabled>Pick 11 to continue</button>
     </div>
-  </div>
+  </footer>
+
   <script>
-    document.querySelectorAll(".sel-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const row = btn.closest(".player-item");
-        const selectedCount = document.querySelectorAll(".player-item.selected").length;
-        if (!row.classList.contains("selected") && selectedCount >= 11) return;
-        row.classList.toggle("selected");
-        btn.textContent = row.classList.contains("selected") ? "Picked" : "+ Pick";
-        document.getElementById("sel-count").textContent = document.querySelectorAll(".player-item.selected").length;
+    const players = [
+      { name: "Shubman Gill", initials: "SG", role: "BAT", team: "GT" },
+      { name: "B Sai Sudharsan", initials: "BS", role: "BAT", team: "GT" },
+      { name: "JC Buttler", initials: "JB", role: "WK", team: "GT" },
+      { name: "Rashid Khan", initials: "RK", role: "AR", team: "GT" },
+      { name: "K Rabada", initials: "KR", role: "BWL", team: "GT" },
+      { name: "JO Holder", initials: "JH", role: "AR", team: "GT" },
+      { name: "Washington Sundar", initials: "WS", role: "AR", team: "GT" },
+      { name: "R Tewatia", initials: "RT", role: "AR", team: "GT" },
+      { name: "Mohammed Siraj", initials: "MS", role: "BWL", team: "GT" },
+      { name: "M Prasidh Krishna", initials: "PK", role: "BWL", team: "GT" },
+      { name: "Arshad Khan", initials: "AK", role: "BWL", team: "GT" },
+      { name: "N Sindhu", initials: "NS", role: "BAT", team: "GT" },
+      { name: "V Kohli", initials: "VK", role: "BAT", team: "RCB" },
+      { name: "RM Patidar", initials: "RP", role: "BAT", team: "RCB" },
+      { name: "D Padikkal", initials: "DP", role: "BAT", team: "RCB" },
+      { name: "JM Sharma", initials: "JS", role: "WK", team: "RCB" },
+      { name: "TH David", initials: "TD", role: "BAT", team: "RCB" },
+      { name: "KH Pandya", initials: "KP", role: "AR", team: "RCB" },
+      { name: "R Shepherd", initials: "RS", role: "AR", team: "RCB" },
+      { name: "VR Iyer", initials: "VI", role: "AR", team: "RCB" },
+      { name: "JR Hazlewood", initials: "JH", role: "BWL", team: "RCB" },
+      { name: "B Kumar", initials: "BK", role: "BWL", team: "RCB" },
+      { name: "JA Duffy", initials: "JD", role: "BWL", team: "RCB" },
+      { name: "Rasikh Salam", initials: "RS", role: "BWL", team: "RCB" }
+    ];
+
+    const roleLimits = {
+      WK: { min: 1, max: 4 },
+      BAT: { min: 3, max: 6 },
+      AR: { min: 1, max: 4 },
+      BWL: { min: 3, max: 6 }
+    };
+    const selected = new Set();
+    let activeRole = "ALL";
+    let searchTerm = "";
+    let captainIndex = "";
+    let viceCaptainIndex = "";
+
+    function renderPlayers() {
+      const lists = { GT: document.getElementById("gt-list"), RCB: document.getElementById("rcb-list") };
+      Object.values(lists).forEach(list => { list.innerHTML = ""; });
+      players.forEach((player, index) => {
+        const row = document.createElement("div");
+        row.className = "player-item";
+        row.dataset.role = player.role;
+        row.dataset.team = player.team;
+        row.dataset.playerIndex = String(index);
+        row.innerHTML =
+          '<div class="p-left"><div class="avatar" aria-hidden="true">' + player.initials + '</div>' +
+          '<span class="player-name"></span></div>' +
+          '<div class="p-right"><span class="role-tag">' + player.role + '</span>' +
+          '<button class="pick-btn" type="button" aria-pressed="false">+ Pick</button></div>';
+        row.querySelector(".player-name").textContent = player.name;
+        lists[player.team].appendChild(row);
       });
-    });
-    document.getElementById("role-tabs").addEventListener("click", (e) => {
-      const tab = e.target.closest(".tab");
-      if (!tab) return;
-      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      const role = tab.dataset.role;
+      applyFilters();
+      updateCounts();
+    }
+
+    function currentRoleCounts() {
+      const counts = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+      selected.forEach(index => { counts[players[index].role] += 1; });
+      return counts;
+    }
+
+    function renderPitch() {
+      Object.keys(roleLimits).forEach(role => {
+        const container = document.querySelector('[data-pitch-role="' + role + '"] .pitch-players');
+        container.innerHTML = "";
+        Array.from(selected).filter(index => players[index].role === role).forEach(index => {
+          const player = players[index];
+          const card = document.createElement("div");
+          card.className = "pitch-player";
+
+          const avatar = document.createElement("div");
+          avatar.className = "pitch-avatar";
+          avatar.setAttribute("aria-hidden", "true");
+
+          const team = document.createElement("span");
+          team.className = "pitch-team";
+          team.textContent = player.team;
+
+          card.appendChild(avatar);
+          card.appendChild(team);
+          if (captainIndex === String(index) || viceCaptainIndex === String(index)) {
+            const badge = document.createElement("span");
+            badge.className = "pitch-badge";
+            badge.textContent = captainIndex === String(index) ? "C" : "VC";
+            card.appendChild(badge);
+          }
+
+          const name = document.createElement("div");
+          name.className = "pitch-name";
+          name.textContent = player.name;
+          card.appendChild(name);
+
+          const teamName = document.createElement("div");
+          teamName.className = "pitch-team-name";
+          teamName.textContent = player.team + " · " + player.role;
+          card.appendChild(teamName);
+          container.appendChild(card);
+        });
+      });
+
+      const captainSelect = document.getElementById("captain-select");
+      const viceCaptainSelect = document.getElementById("vice-captain-select");
+      [captainSelect, viceCaptainSelect].forEach(select => {
+        const previousValue = select.value;
+        select.innerHTML = '<option value="">Not selected</option>';
+        selected.forEach(index => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = players[index].name;
+          select.appendChild(option);
+        });
+        select.value = selected.has(Number(previousValue)) ? previousValue : "";
+      });
+
+      captainIndex = captainSelect.value;
+      viceCaptainIndex = viceCaptainSelect.value;
+      document.getElementById("pitch-empty").hidden = selected.size > 0;
+    }
+
+    function updateCounts() {
+      const roleCounts = currentRoleCounts();
+      const count = selected.size;
+      document.getElementById("sel-count").textContent = String(count);
+      document.getElementById("progress-label").textContent = count + " of 11 picked";
+      document.getElementById("progress-fill").style.width = (count / 11 * 100) + "%";
+      document.querySelector(".progress-track").setAttribute("aria-valuenow", String(count));
+
+      ["GT", "RCB"].forEach(team => {
+        const teamCount = Array.from(selected).filter(index => players[index].team === team).length;
+        const teamCountNode = document.querySelector('[data-team-count="' + team + '"]');
+        if (teamCountNode) teamCountNode.textContent = String(teamCount);
+      });
+      Object.keys(roleLimits).forEach(role => {
+        const item = document.querySelector('[data-role-progress="' + role + '"]');
+        item.querySelector("strong").textContent = roleCounts[role] + "/" + roleLimits[role].min;
+        item.classList.toggle("complete", roleCounts[role] >= roleLimits[role].min);
+      });
       document.querySelectorAll(".player-item").forEach(row => {
-        row.style.display = (role === "ALL" || row.dataset.role === role) ? "flex" : "none";
+        const isSelected = selected.has(Number(row.dataset.playerIndex));
+        row.classList.toggle("selected", isSelected);
+        const button = row.querySelector(".pick-btn");
+        button.textContent = isSelected ? "Picked" : "+ Pick";
+        button.setAttribute("aria-pressed", String(isSelected));
+      });
+
+      const ready = count === 11 && Object.keys(roleLimits).every(role => roleCounts[role] >= roleLimits[role].min);
+      const reviewButton = document.getElementById("review-btn");
+      reviewButton.disabled = !ready;
+      reviewButton.textContent = ready ? "Review your XI" : "Pick 11 to continue";
+      renderPitch();
+      syncFooterFromRoster();
+    }
+
+    function syncFooterFromRoster() {
+      const rows = [...document.querySelectorAll(".player-item")].filter(row => row.dataset.role);
+      const pickedRows = rows.filter(row => row.classList.contains("selected"));
+      const roleCounts = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+      const availableRoles = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+      const teamCounts = new Map();
+      rows.forEach(row => {
+        availableRoles[row.dataset.role] += 1;
+        if (row.classList.contains("selected")) {
+          roleCounts[row.dataset.role] += 1;
+          teamCounts.set(row.dataset.team, (teamCounts.get(row.dataset.team) || 0) + 1);
+        }
+      });
+
+      const count = pickedRows.length;
+      document.getElementById("sel-count").textContent = String(count);
+      document.getElementById("progress-label").textContent = count + " of 11 picked";
+      document.getElementById("progress-fill").style.width = (count / 11 * 100) + "%";
+      document.querySelector(".progress-track").setAttribute("aria-valuenow", String(count));
+      document.querySelectorAll("[data-team-count]").forEach(node => {
+        node.textContent = String(teamCounts.get(node.dataset.teamCount) || 0);
+      });
+
+      Object.keys(roleLimits).forEach(role => {
+        const minimum = Math.min(roleLimits[role].min, availableRoles[role]);
+        const progress = document.querySelector('[data-role-progress="' + role + '"]');
+        progress.querySelector("strong").textContent = roleCounts[role] + "/" + minimum;
+        progress.classList.toggle("complete", roleCounts[role] >= minimum);
+      });
+
+      const rolesReady = Object.keys(roleLimits).every(role => {
+        const minimum = Math.min(roleLimits[role].min, availableRoles[role]);
+        return roleCounts[role] >= minimum && roleCounts[role] <= roleLimits[role].max;
+      });
+      const teamsReady = Array.from(teamCounts.values()).every(teamCount => teamCount <= 7);
+      const ready = count === 11 && rolesReady && teamsReady;
+      const reviewButton = document.getElementById("review-btn");
+      reviewButton.disabled = !ready;
+      reviewButton.textContent = ready ? "Review your XI" : "Pick 11 to continue";
+    }
+
+    window.addEventListener("umpires-call:lineup-change", syncFooterFromRoster);
+
+    function applyFilters() {
+      const visibleCounts = { ALL: 0, WK: 0, BAT: 0, AR: 0, BWL: 0 };
+      document.querySelectorAll(".player-item").forEach(row => {
+        const role = row.dataset.role;
+        const name = row.querySelector(".player-name")?.textContent || "";
+        const matchesRole = activeRole === "ALL" || role === activeRole;
+        const matchesSearch = name.toLowerCase().includes(searchTerm);
+        const visible = matchesRole && matchesSearch;
+        row.hidden = !visible;
+        if (visible) {
+          visibleCounts.ALL += 1;
+          if (Object.prototype.hasOwnProperty.call(visibleCounts, role)) visibleCounts[role] += 1;
+        }
+      });
+      Object.keys(visibleCounts).forEach(role => {
+        document.querySelector('[data-count="' + role + '"]').textContent = String(visibleCounts[role]);
+      });
+      Object.entries({ GT: "gt-list", RCB: "rcb-list" }).forEach(([team, id]) => {
+        const list = document.getElementById(id);
+        let empty = list.querySelector(".empty-state");
+        const hasVisiblePlayer = Array.from(list.querySelectorAll(".player-item")).some(row => !row.hidden);
+        if (!hasVisiblePlayer && !empty) {
+          empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No players match your search.";
+          list.appendChild(empty);
+        } else if (hasVisiblePlayer && empty) {
+          empty.remove();
+        }
+      });
+    }
+
+    document.querySelector(".squad-grid").addEventListener("click", event => {
+      const button = event.target.closest(".pick-btn");
+      if (!button) return;
+      const row = button.closest(".player-item");
+      const index = Number(row.dataset.playerIndex);
+      const player = players[index];
+      const notice = document.getElementById("notice");
+      notice.textContent = "";
+
+      if (selected.has(index)) {
+        selected.delete(index);
+      } else {
+        const teamCount = Array.from(selected).filter(pick => players[pick].team === player.team).length;
+        const roleCount = currentRoleCounts()[player.role];
+        if (selected.size >= 11) {
+          notice.textContent = "Your XI is full. Remove a player before making another pick.";
+          return;
+        }
+        if (teamCount >= 7) {
+          notice.textContent = "You can pick no more than 7 players from one team.";
+          return;
+        }
+        if (roleCount >= roleLimits[player.role].max) {
+          notice.textContent = "Your XI has reached the maximum for " + player.role + ".";
+          return;
+        }
+        selected.add(index);
+      }
+
+      updateCounts();
+    });
+
+    document.getElementById("role-tabs").addEventListener("click", event => {
+      const tab = event.target.closest(".tab");
+      if (!tab) return;
+      activeRole = tab.dataset.role;
+      document.querySelectorAll(".tab").forEach(button => {
+        const isActive = button === tab;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+      });
+      applyFilters();
+    });
+
+    document.getElementById("player-search").addEventListener("input", event => {
+      searchTerm = event.target.value.trim().toLowerCase();
+      applyFilters();
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      selected.clear();
+      captainIndex = "";
+      viceCaptainIndex = "";
+      document.getElementById("notice").textContent = "";
+      updateCounts();
+    });
+
+    document.querySelector(".view-switch").addEventListener("click", event => {
+      const button = event.target.closest(".view-btn");
+      if (!button) return;
+      const showPitch = button.dataset.view === "pitch";
+      document.getElementById("player-view").hidden = showPitch;
+      document.getElementById("pitch-view").hidden = !showPitch;
+      document.querySelectorAll(".view-btn").forEach(tab => {
+        const isActive = tab === button;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-selected", String(isActive));
       });
     });
+
+    document.getElementById("captain-select").addEventListener("change", event => {
+      captainIndex = event.target.value;
+      if (captainIndex && captainIndex === viceCaptainIndex) {
+        viceCaptainIndex = "";
+        document.getElementById("vice-captain-select").value = "";
+      }
+      renderPitch();
+    });
+
+    document.getElementById("vice-captain-select").addEventListener("change", event => {
+      viceCaptainIndex = event.target.value;
+      if (viceCaptainIndex && viceCaptainIndex === captainIndex) {
+        captainIndex = "";
+        document.getElementById("captain-select").value = "";
+      }
+      renderPitch();
+    });
+
+    document.getElementById("review-btn").addEventListener("click", () => {
+      const names = Array.from(selected).map(index => players[index].name);
+      window.alert("Your XI is ready:\n\n" + names.join("\n"));
+    });
+
+    renderPlayers();
   </script>
 </body>
 </html>
