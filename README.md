@@ -17,10 +17,10 @@
 - **Browser Extension:** Chrome Manifest V3, Vanilla JS, Closed Shadow DOM overlay + Offline JSON bundle (`324 KB`)
 - **AI:** Grounded number-validated LLM explainer + deterministic offline template fallback + counterfactual Q&A
 
-## How Format (and Twist) Shaped the Design
-- **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact `442 KB` JSON bundle (`extension/data/copilot_bundle.json`) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
-- **Off-Season Replay → IPL 2027 Ready:** Because IPL 2027 starts in ~3–4 months (late March 2027), the extension ships 12 completed IPL 2026 matches (all 10 franchises) with **Predicted vs. Actual** verification on `iplt20.com` archives. When IPL 2027 begins, rerunning `python pipeline/build_data.py && python pipeline/export_bundle.py` updates the same live-site extension with zero UI changes.
-- **Snowball Twist:** *(To be documented after the 12:45 PM IST twist reveal in `docs/decisions/`.)*
+## How Format and Twist Shaped the Design
+- **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact offline JSON bundle (`extension/data/copilot_bundle.json`, covering all 74 IPL 2026 matches) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
+- **Snowball Twist — One-Minute Experience (`docs/decisions/001-twist-60s-experience.md`):** To deliver real value within 60 seconds of opening a match, we added a pure **`engine/verdict.py`** stage (thresholds in `config/app.json`) that distills each match into a color-coded **`Clear Lock` / `Slight Edge` / `Close Call`** verdict directly above the `2x C` and `1.5x VC` portraits, paired with a 3-step progress hairline (`Picks → Why Not? → My XI`) and a 1-click **`↗ Copy 60s Call`** button. No backend wait, no login, zero bloat.
+- **Off-Season Replay → IPL 2027 Ready:** Because IPL 2027 starts in ~3–4 months (late March 2027), the extension ships all 74 completed IPL 2026 matches (all 10 franchises) with **Predicted vs. Actual** verification on `iplt20.com` archives. When IPL 2027 begins, rerunning `python pipeline/build_data.py && python pipeline/export_bundle.py` updates the same live-site extension with zero UI changes.
 
 ## Live Extension Screenshots
 

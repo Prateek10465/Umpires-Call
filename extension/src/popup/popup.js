@@ -87,8 +87,20 @@
 
     const vp = m.venueProfile;
     const venueLine = vp ? ` · ${vp.bias} (${vp.batSharePct}% bat)` : "";
+    const v = m.verdict;
+    const verdictHtml = v ? `
+      <div class="verdict-card ${v.status}">
+        <div class="v-top">
+          <span>${v.label}</span>
+          <span>60s Call</span>
+        </div>
+        <div class="v-headline">${v.headline}</div>
+        ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
+      </div>
+    ` : "";
     document.getElementById("hero-sec").innerHTML = `
       <div class="hero-sub">${m.team1} vs ${m.team2}${venueLine}</div>
+      ${verdictHtml}
       ${c1 && c2 ? `
         <div class="pair">
           <div class="av-wrap">

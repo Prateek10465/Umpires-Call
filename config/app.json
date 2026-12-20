@@ -31,6 +31,11 @@
     },
     "min_matches_for_high_conf": 15
   },
+  "verdict": {
+    "clear_lock_edge_pts": 6.0,
+    "slight_edge_pts": 2.5,
+    "target_seconds": 60
+  },
   "features": {
     "enable_llm_explain": true,
     "offline_fallback": true
