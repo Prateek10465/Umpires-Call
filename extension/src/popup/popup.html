@@ -24,25 +24,50 @@
       border: 1px solid #e2e8f0; border-radius: 999px; padding: 3px 8px;
       font-size: 10px; font-weight: 700; color: #353534; background: #f8fafc; max-width: 160px;
     }
-    .hero { text-align: center; padding: 14px 16px 12px; }
+    .hero { text-align: center; padding: 13px 15px 12px; }
     .hero-sub { font-size: 11px; color: #7a8086; margin: 0 0 9px; }
     .verdict-card {
       margin: 0 auto 12px;
-      padding: 8px 11px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
       text-align: left;
-      border: 1px solid #edf0f4;
+      background: #1f2421;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(31, 36, 33, 0.18);
+      position: relative;
+      overflow: hidden;
     }
-    .verdict-card.clear_lock { background: #eef9ee; border-color: #bfe8bf; color: #1e5b1e; }
-    .verdict-card.slight_edge { background: #fff5eb; border-color: #fbd2a4; color: #9a5206; }
-    .verdict-card.coin_flip { background: #f0f7fc; border-color: #c6e2f5; color: #1e4f82; }
+    .verdict-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .verdict-card.clear_lock::before { background: #5bc65b; }
+    .verdict-card.slight_edge::before { background: #f4932a; }
+    .verdict-card.coin_flip::before { background: #6faae2; }
     .v-top {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 9px; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase;
-      margin-bottom: 2px;
+      margin-bottom: 6px;
     }
-    .v-headline { font-size: 12px; font-weight: 800; color: #353534; line-height: 1.25; }
-    .v-reason { font-size: 10px; color: #525860; margin-top: 2px; }
+    .v-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+    }
+    .v-pill.clear_lock { background: #5bc65b; color: #0e2412; }
+    .v-pill.slight_edge { background: #f4932a; color: #ffffff; }
+    .v-pill.coin_flip { background: #6faae2; color: #0f253a; }
+    .v-edge { font-size: 11px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .v-headline { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.25; letter-spacing: -0.2px; }
+    .v-bar {
+      display: flex; height: 5px; border-radius: 999px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.14); margin: 7px 0 6px; gap: 2px;
+    }
+    .v-bar-1 { background: #f4932a; border-radius: 999px; }
+    .verdict-card.clear_lock .v-bar-1 { background: #5bc65b; }
+    .v-bar-2 { background: #6faae2; border-radius: 999px; opacity: 0.85; }
+    .v-foot { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #cbd5e1; }
     .pair { display: flex; justify-content: center; gap: 26px; }
     .av-wrap { text-align: center; }
     .av {

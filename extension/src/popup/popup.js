@@ -95,14 +95,32 @@
     const ctaText = lockedInSec !== null
       ? `✓ Locked in ${lockedInSec}s`
       : `↗ ${v?.ctaLabel || "Copy 60s Call"}`;
+    const pillText = v?.status === "clear_lock" ? "LOCK IT" : v?.status === "slight_edge" ? "SLIGHT EDGE" : "CLOSE CALL";
+    const rightTag = lockedInSec !== null
+      ? `✓ Locked in ${lockedInSec}s`
+      : (v?.edgePts !== undefined ? `+${v.edgePts} pts edge` : "60s Call");
+    const c1Share = (c1 && c2)
+      ? Math.min(78, Math.max(50, Math.round((c1.expectedPoints / Math.max(1, c1.expectedPoints + c2.expectedPoints)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
+      : 55;
+    const c2Share = 100 - c1Share;
+    const shortHeadline = (c1 && c2)
+      ? (v?.status === "clear_lock" ? `Start ${c1.playerId} (2x C)` : `${c1.playerId} vs ${c2.playerId}`)
+      : (v?.headline || "");
     const verdictHtml = v ? `
       <div class="verdict-card ${v.status}">
         <div class="v-top">
-          <span>${v.label}</span>
-          <span>${lockedInSec !== null ? `✓ Done in ${lockedInSec}s` : "60s Call"}</span>
+          <span class="v-pill ${v.status}">${pillText}</span>
+          <span class="v-edge">${rightTag}</span>
         </div>
-        <div class="v-headline">${v.headline}</div>
-        ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
+        <div class="v-headline">${shortHeadline}</div>
+        <div class="v-bar">
+          <div class="v-bar-1" style="width:${c1Share}%"></div>
+          <div class="v-bar-2" style="width:${c2Share}%"></div>
+        </div>
+        <div class="v-foot">
+          <span>${v.reason || ""}</span>
+          <span>60s Verdict</span>
+        </div>
       </div>
     ` : "";
     document.getElementById("hero-sec").innerHTML = `

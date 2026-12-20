@@ -410,24 +410,55 @@
     }
     .min-btn:hover { color: #f4932a; border-color: #f4932a; }
 
-    .hero { text-align: center; padding: 14px 16px 12px; }
+    .hero { text-align: center; padding: 13px 15px 12px; }
     .verdict-card {
       margin: 0 auto 12px;
-      padding: 8px 11px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
       text-align: left;
-      border: 1px solid #edf0f4;
+      background: #1f2421;
+      color: #ffffff;
+      box-shadow: 0 10px 24px rgba(31, 36, 33, 0.18);
+      position: relative;
+      overflow: hidden;
     }
-    .verdict-card.clear_lock { background: #eef9ee; border-color: #bfe8bf; color: #1e5b1e; }
-    .verdict-card.slight_edge { background: #fff5eb; border-color: #fbd2a4; color: #9a5206; }
-    .verdict-card.coin_flip { background: #f0f7fc; border-color: #c6e2f5; color: #1e4f82; }
+    .verdict-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .verdict-card.clear_lock::before { background: #5bc65b; }
+    .verdict-card.slight_edge::before { background: #f4932a; }
+    .verdict-card.coin_flip::before { background: #6faae2; }
     .v-top {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 9px; font-weight: 800; letter-spacing: 0.45px; text-transform: uppercase;
-      margin-bottom: 2px;
+      margin-bottom: 6px;
     }
-    .v-headline { font-size: 12px; font-weight: 800; color: #353534; line-height: 1.25; }
-    .v-reason { font-size: 10px; color: #525860; margin-top: 2px; }
+    .v-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+    }
+    .v-pill.clear_lock { background: #5bc65b; color: #0e2412; }
+    .v-pill.slight_edge { background: #f4932a; color: #ffffff; }
+    .v-pill.coin_flip { background: #6faae2; color: #0f253a; }
+    .v-edge {
+      font-size: 11px; font-weight: 800; color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .v-headline { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.25; letter-spacing: -0.2px; }
+    .v-bar {
+      display: flex; height: 5px; border-radius: 999px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.14); margin: 7px 0 6px; gap: 2px;
+    }
+    .v-bar-1 { background: #f4932a; border-radius: 999px; }
+    .verdict-card.clear_lock .v-bar-1 { background: #5bc65b; }
+    .v-bar-2 { background: #6faae2; border-radius: 999px; opacity: 0.85; }
+    .v-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 9.5px; color: #cbd5e1;
+    }
     .pair { display: flex; justify-content: center; gap: 28px; margin-bottom: 12px; }
     .av-wrap { text-align: center; }
     .av {
@@ -455,8 +486,9 @@
     .brief-pill.primary:hover { background: #e0821f; color: #ffffff; }
     .v-jump {
       background: none; border: none; padding: 0; font-size: 9.5px; font-weight: 800;
-      color: inherit; text-decoration: underline; cursor: pointer;
+      color: #f4932a; text-decoration: none; cursor: pointer;
     }
+    .v-jump:hover { text-decoration: underline; }
 
     .orange-strip {
       background: #f4932a;
@@ -665,19 +697,35 @@
       : ``;
 
     const v = match?.verdict;
-    const verdictBadge = lockedInSec !== null
-      ? `✓ Done in ${lockedInSec}s`
-      : (v?.status === "slight_edge" && v.compareTarget
-          ? `<button class="v-jump" id="v-jump-btn">Compare #2 →</button>`
-          : `60s Call`);
+    const pillText = v?.status === "clear_lock" ? "LOCK IT" : v?.status === "slight_edge" ? "SLIGHT EDGE" : "CLOSE CALL";
+    const rightTag = lockedInSec !== null
+      ? `✓ Locked in ${lockedInSec}s`
+      : (v?.edgePts !== undefined ? `+${v.edgePts} pts edge` : "60s Call");
+    const c1Share = (cap1 && cap2)
+      ? Math.min(78, Math.max(50, Math.round((cap1.expectedPoints / Math.max(1, cap1.expectedPoints + cap2.expectedPoints)) * 100) + Math.min(18, Math.round((v?.edgePts || 0) * 1.1))))
+      : 55;
+    const c2Share = 100 - c1Share;
+    const footRight = (v?.status === "slight_edge" && v.compareTarget)
+      ? `<button class="v-jump" id="v-jump-btn">Compare #2 →</button>`
+      : (v?.status === "coin_flip" ? `Check Why Not? ↓` : `60s Verdict`);
+    const shortHeadline = (cap1 && cap2)
+      ? (v?.status === "clear_lock" ? `Start ${cap1.playerId} (2x C)` : `${cap1.playerId} vs ${cap2.playerId}`)
+      : (v?.headline || "");
     const verdictHtml = v ? `
       <div class="verdict-card ${v.status}">
         <div class="v-top">
-          <span>${v.label}</span>
-          <span>${verdictBadge}</span>
+          <span class="v-pill ${v.status}">${pillText}</span>
+          <span class="v-edge">${rightTag}</span>
         </div>
-        <div class="v-headline">${v.headline}</div>
-        ${v.reason ? `<div class="v-reason">${v.reason}</div>` : ""}
+        <div class="v-headline">${shortHeadline}</div>
+        <div class="v-bar">
+          <div class="v-bar-1" style="width:${c1Share}%"></div>
+          <div class="v-bar-2" style="width:${c2Share}%"></div>
+        </div>
+        <div class="v-foot">
+          <span>${v.reason || ""}</span>
+          <span>${footRight}</span>
+        </div>
       </div>
     ` : ``;
     const flowPct = activeTab === "cap" ? 33 : activeTab === "why" ? 66 : 100;
