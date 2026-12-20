@@ -10,9 +10,10 @@
   }
 
   const PLAYER_PHOTOS = {
-    "Shubman Gill": "assets/players/shubman_gill.jpg",
+    "B Sai Sudharsan": "https://documents.iplt20.com/ipl/IPLHeadshot2025/976.png",
+    "Shubman Gill": "https://documents.iplt20.com/ipl/IPLHeadshot2025/62.png",
+    "V Kohli": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2.png",
     "K Rabada": "assets/players/kagiso_rabada.jpg",
-    "V Kohli": "assets/players/virat_kohli.jpg",
     "JC Buttler": "assets/players/jos_buttler.jpg",
     "Rashid Khan": "assets/players/rashid_khan.jpg",
     "JR Hazlewood": "assets/players/josh_hazlewood.jpg",
@@ -21,8 +22,8 @@
   function playerAvatarHtml(name, team) {
     const path = PLAYER_PHOTOS[name];
     if (path) {
-      const src = chrome.runtime.getURL(path);
-      return `<img src="${src}" alt="${name}" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" />`;
+      const src = path.startsWith("http") ? path : chrome.runtime.getURL(path);
+      return `<img src="${src}" alt="${name}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover;object-position:top center;border-radius:50%;display:block;" />`;
     }
     return playerAvatarSvg(name, team);
   }
