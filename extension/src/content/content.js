@@ -262,12 +262,25 @@
     .av-name { font-size: 11px; font-weight: 700; color: #353534; }
     .av-pts { font-size: 10px; color: #7a8086; }
 
-    .tabs { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+    .tabs { display: flex; justify-content: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
     .tab {
-      padding: 4px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 700;
       color: #7a8086; background: #f4f6f9; cursor: pointer;
     }
     .tab.active { background: #353534; color: #ffffff; }
+    .phase-tag {
+      display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 8.5px;
+      font-weight: 800; background: #eef2f6; color: #475569; margin-left: 3px;
+    }
+    .why-select {
+      width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid #d5dde6;
+      font-size: 11px; font-weight: 600; color: #353534; margin-bottom: 8px; background: #f8fafc;
+    }
+    .xi-summary {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 10px; background: #f8fafc; border: 1px solid #edf0f4; border-radius: 8px; margin-bottom: 7px;
+    }
+    .xi-warn { font-size: 10px; color: #b9640b; background: #fff5eb; padding: 5px 8px; border-radius: 6px; margin-top: 6px; }
 
     /* Full-Bleed Orange Proof Band inside Extension */
     .orange-band {
@@ -321,6 +334,18 @@
   const btSeason = bt?.season_avg?.meanCaptainPoints ?? 62.70;
   const btRand = bt?.random?.meanCaptainPoints ?? 53.45;
   const btHit = bt?.umpire_model?.top3HitRatePct ?? 20.16;
+  const insightReg = bundle.insight?.regressed_pct ?? 92.6;
+
+  function getPickedPlayers() {
+    const picked = [];
+    document.querySelectorAll(".player-item.selected").forEach((row) => {
+      const nm = row.querySelector(".player-name")?.dataset?.ucInjected || row.querySelector(".player-name")?.textContent?.trim();
+      if (nm && (rankMap.has(nm) || bundle.players[nm])) {
+        picked.push(rankMap.get(nm) || { playerId: nm, ...bundle.players[nm] });
+      }
+    });
+    return picked.sort((a, b) => b.expectedPoints - a.expectedPoints);
+  }
 
   function showPopover(playerId, rect) {
     const p = bundle.players[playerId];
@@ -353,7 +378,7 @@
         <div style="color:#7a8086;margin-bottom:3px;font-weight:700">Shrunk Matchups vs Squad</div>
         ${mus.length ? mus.map(m => `
           <div class="mu-line">
-            <span>${m.opponent} (${m.balls}b, ${m.dismissals}w)</span>
+            <span>${m.opponent} <span class="phase-tag">${m.phase || "MID"}</span> (${m.balls}b, ${m.dismissals}w)</span>
             <span><strong style="color:#f4932a">SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
           </div>
         `).join("") : `<div style="color:#7a8086">Not enough H2H balls in this match.</div>`}
@@ -378,14 +403,24 @@
   function renderWhyNot(playerId) {
     if (!rankings.length) return `<div class="why-copy">No match rankings loaded.</div>`;
     const top = rankings[0];
-    const target = rankings.find(r => r.playerId === playerId) || rankings[2];
+    const target = rankings.find(r => r.playerId === playerId) || rankings[2] || rankings[1];
+    const selectHtml = `
+      <select class="why-select" id="why-select">
+        ${rankings.slice(1, 12).map(r => `
+          <option value="${r.playerId}" ${target && r.playerId === target.playerId ? "selected" : ""}>
+            Compare #1 ${top.playerId} vs #${r.rank} ${r.playerId} (${r.expectedPoints} pts)
+          </option>
+        `).join("")}
+      </select>
+    `;
     if (!target || target.playerId === top.playerId) {
       return `
+        ${selectHtml}
         <div class="split-why">
           <div class="donut"><div class="donut-in">${btHit}%</div></div>
           <div class="why-copy">
             <strong style="color:#353534">${top.playerId} is #1 Captain (2x)</strong><br/>
-            Projected <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}]. Hover any rival to compare counterfactual drivers.
+            Projected <strong>${top.expectedPoints} pts</strong> [${top.low}–${top.high}].
           </div>
         </div>
       `;
@@ -397,6 +432,7 @@
       .filter(k => Math.abs((tDrv[k] || 0) - (mDrv[k] || 0)) >= 1.0)
       .map(k => `${k}: <strong>${tDrv[k]}</strong> vs ${mDrv[k]}`);
     return `
+      ${selectHtml}
       <div class="split-why">
         <div class="donut"><div class="donut-in">-${gap}</div></div>
         <div class="why-copy">
@@ -405,6 +441,42 @@
           <div style="margin-top:3px;font-size:10px;color:#7a8086">${diffs.length ? diffs.join(" · ") : "Lower composite score"}</div>
         </div>
       </div>
+    `;
+  }
+
+  function renderRateMyXI() {
+    const picked = getPickedPlayers();
+    if (picked.length === 0) {
+      return `<div class="why-copy">Click <strong>+ Pick</strong> on players on the page to build your XI and get a live projection &amp; role check.</div>`;
+    }
+    const baseSum = picked.reduce((acc, p) => acc + p.expectedPoints, 0);
+    const cBonus = picked[0] ? picked[0].expectedPoints : 0;
+    const vcBonus = picked[1] ? picked[1].expectedPoints * 0.5 : 0;
+    const totalWithMult = (baseSum + cBonus + vcBonus).toFixed(1);
+
+    const roleCounts = { WK: 0, BAT: 0, AR: 0, BWL: 0 };
+    picked.forEach(p => {
+      const r = bundle.players[p.playerId]?.role || "BAT";
+      roleCounts[r] = (roleCounts[r] || 0) + 1;
+    });
+    const warns = [];
+    if (picked.length >= 6 && roleCounts.WK === 0) warns.push("No WK picked yet");
+    if (picked.length >= 6 && roleCounts.BWL < 2) warns.push("Light on pure bowlers (<2 BWL)");
+
+    return `
+      <div class="xi-summary">
+        <div>
+          <strong style="color:#353534">My XI (${picked.length}/11)</strong>
+          <div style="font-size:10px;color:#7a8086">WK:${roleCounts.WK} · BAT:${roleCounts.BAT} · AR:${roleCounts.AR} · BWL:${roleCounts.BWL}</div>
+        </div>
+        <div style="text-align:right">
+          <strong style="font-size:15px;color:#f4932a">${totalWithMult}</strong>
+          <div style="font-size:9.5px;color:#7a8086">w/ 2x C + 1.5x VC</div>
+        </div>
+      </div>
+      <div class="pick-line"><span><strong>Best 2x C:</strong> ${picked[0].playerId}</span><strong style="color:#f4932a">${(picked[0].expectedPoints * 2).toFixed(1)} pts</strong></div>
+      ${picked[1] ? `<div class="pick-line"><span><strong>Best 1.5x VC:</strong> ${picked[1].playerId}</span><strong style="color:#6faae2">${(picked[1].expectedPoints * 1.5).toFixed(1)} pts</strong></div>` : ""}
+      ${warns.length ? `<div class="xi-warn">${warns.join(" · ")}</div>` : ""}
     `;
   }
 
@@ -427,11 +499,13 @@
         <div style="font-size:10.5px;color:#7a8086;margin-bottom:4px">Shrunk H2H for <strong style="color:#353534">${targetId}</strong></div>
         ${mus.length ? mus.map(m => `
           <div class="pick-line">
-            <span><strong>${m.opponent}</strong> <span style="color:#7a8086">(${m.balls}b, ${m.dismissals}w)</span></span>
+            <span><strong>${m.opponent}</strong> <span class="phase-tag">${m.phase || "MID"}</span> <span style="color:#7a8086">(${m.balls}b, ${m.dismissals}w)</span></span>
             <span><strong style="color:#f4932a">SR ${m.shrunkSR}</strong> <span class="badge ${m.confidence}">${m.confidence}</span></span>
           </div>
         `).join("") : `<div style="color:#7a8086">Not enough H2H balls in this squad.</div>`}
       `;
+    } else if (activeTab === "xi") {
+      detailHtml = renderRateMyXI();
     } else {
       detailHtml = renderWhyNot(selectedPlayer);
     }
@@ -467,10 +541,11 @@
             <div class="tab ${activeTab === "cap" ? "active" : ""}" data-tab="cap">Next Picks</div>
             <div class="tab ${activeTab === "mu" ? "active" : ""}" data-tab="mu">Matchups</div>
             <div class="tab ${activeTab === "why" ? "active" : ""}" data-tab="why">Why Not?</div>
+            <div class="tab ${activeTab === "xi" ? "active" : ""}" data-tab="xi">My XI</div>
           </div>
         </div>
         <div class="orange-band">
-          <div class="band-title">Leakage-Free Backtest (367 IPL Matches)</div>
+          <div class="band-title">Backtest (367 Matches) · ${insightReg}% Small-Sample Regression</div>
           <div class="band-kpis">
             <div class="bkpi"><strong>${btModel}</strong><span>Umpire's Call</span></div>
             <div class="bkpi"><strong>${btSeason}</strong><span>Season Avg</span></div>
@@ -491,9 +566,25 @@
         renderDock();
       });
     });
+    const whySel = shadow.getElementById("why-select");
+    if (whySel) {
+      whySel.addEventListener("change", (e) => {
+        selectedPlayer = e.target.value;
+        renderDock();
+      });
+    }
   }
 
   renderDock();
+
+  // Re-render Rate My XI when user clicks + Pick on the host page
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest(".player-item")) {
+      setTimeout(() => {
+        if (activeTab === "xi") renderDock();
+      }, 20);
+    }
+  });
 
   let activeHover = null;
   document.addEventListener("mouseover", (e) => {

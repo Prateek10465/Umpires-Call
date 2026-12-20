@@ -67,6 +67,25 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
     for batter, bowler, _ in pair_rows:
         if batter in active_set and bowler in active_set:
             mu = get_matchup(conn, batter, bowler, cfg=app_cfg)
+            # Determine dominant phase (PP / MID / DEATH) for this pair
+            ph_rows = conn.execute(
+                """
+                SELECT
+                    CASE
+                        WHEN over BETWEEN 1 AND 6 THEN 'PP'
+                        WHEN over BETWEEN 7 AND 15 THEN 'MID'
+                        ELSE 'DEATH'
+                    END AS ph,
+                    COUNT(*) as c
+                FROM deliveries
+                WHERE innings <= 2 AND wides = 0 AND batter = ? AND bowler = ?
+                GROUP BY ph
+                ORDER BY c DESC
+                LIMIT 1
+                """,
+                (batter, bowler),
+            ).fetchone()
+            dom_phase = ph_rows[0] if ph_rows else "MID"
             key = f"{batter}||{bowler}"
             matchups_out[key] = {
                 "balls": mu.balls,
@@ -76,6 +95,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
                 "shrunkSR": round(mu.shrunk_strike_rate, 1),
                 "shrunkDisRate": round(mu.shrunk_dismissal_rate, 4),
                 "confidence": mu.confidence,
+                "phase": dom_phase,
             }
 
     # Latest 3 matches as sample fixtures
@@ -106,12 +126,18 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
             "captainRankings": [p.to_dict() for p in match_picks],
         })
 
-    # Load backtest summary if present
+    # Load backtest & insight summaries if present
     bt_path = ROOT_DIR / app_cfg["paths"]["backtest_results"]
     backtest_summary = {}
     if bt_path.exists():
         with open(bt_path, encoding="utf-8") as f:
             backtest_summary = json.load(f)
+
+    insight_path = ROOT_DIR / "data" / "processed" / "small_sample_insight.json"
+    insight_summary = {}
+    if insight_path.exists():
+        with open(insight_path, encoding="utf-8") as f:
+            insight_summary = json.load(f)
 
     bundle = {
         "app": app_cfg["app_name"],
@@ -119,6 +145,7 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
         "playerCount": len(players_out),
         "matchupCount": len(matchups_out),
         "backtest": backtest_summary,
+        "insight": insight_summary,
         "sampleMatches": sample_matches,
         "players": players_out,
         "matchups": matchups_out,

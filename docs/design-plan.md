@@ -12,7 +12,7 @@
 ## 2. Novelty (30 pts)
 We do **not** claim to have invented AI captain pickers or matchup stats. Instead, our defensible novelty is the combination of five verifiable properties:
 1. **In-page delivery** on the sites users already browse (modeled on FantasyPros' US fantasy football overlay; we found no cricket equivalent for Indian fantasy workflows).
-2. **Uncertainty-aware matchups:** Empirical-Bayes shrinkage (`engine/shrinkage.py`) pulls tiny samples (e.g., 6 balls) toward the batter's baseline, paired with explicit confidence labels and expected-points intervals.
+2. **Uncertainty-aware matchups:** Empirical-Bayes shrinkage (`engine/shrinkage.py`) pulls tiny samples (e.g., 6 balls) toward the batter's baseline, paired with explicit confidence labels, phase tags (`PP` / `MID` / `DEATH`), and expected-points intervals. On 1,615 IPL batter-bowler pairs (`engine/insights.py`), **92.6%** of extreme `< 12`-ball samples regressed toward baseline, and shrinkage cut SR MAE by **34.8%** (`46.5` -> `30.3`).
 3. **Reproducible, leakage-free backtest (`engine/backtest.py`):** Evaluates 367 matches (2022–2026) using strictly pre-match data (`date < match.date`), beating Season Average (+4.94 pts/match) and Random (+14.19 pts/match).
 4. **Grounded, validated AI explanations (`ai/explain.py`):** Every number in LLM output is checked against the engine's evidence packet; ungrounded outputs fall back to deterministic templates.
 5. **Transparent, versioned scoring (`config/scoring.json`):** Every rule carries `verified: true/false` and its source.
