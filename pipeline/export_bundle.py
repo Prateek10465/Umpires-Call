@@ -150,9 +150,9 @@ def export_bundle(conn: sqlite3.Connection, out_path: Path, cfg: dict[str, Any] 
                 "phase": dom_phase,
             }
 
-    # Latest 12 matches as sample fixtures (covers all 10 IPL franchises)
+    # All IPL 2026 season matches (covers every match on iplt20.com 2026 archive)
     recent_matches = conn.execute(
-        "SELECT match_id, date, venue, team1, team2 FROM matches ORDER BY date DESC, match_id DESC LIMIT 12"
+        "SELECT match_id, date, venue, team1, team2 FROM matches WHERE season_year = 2026 ORDER BY date DESC, match_id DESC"
     ).fetchall()
     sample_matches = []
     for mid, mdate, venue, t1, t2 in recent_matches:
