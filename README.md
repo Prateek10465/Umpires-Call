@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="extension/assets/brand/umpires-call-lockup.png" alt="Umpire's Call" width="380" />
+</p>
+
 # Umpire's Call — Fantasy Cricket Co-Pilot
 
 > Existing tools tell you who to captain; we show you, inside the page where you decide, how much to trust each matchup and prove the method beats naive baselines on past seasons.

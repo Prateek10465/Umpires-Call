@@ -3,6 +3,11 @@
   "name": "Umpire's Call — Fantasy Cricket Co-Pilot",
   "version": "0.1.0",
   "description": "In-page IPL fantasy co-pilot with uncertainty-aware matchups, captain/VC rankings, and backtested proof.",
+  "icons": {
+    "32": "assets/brand/umpires-call-icon-32.png",
+    "128": "assets/brand/umpires-call-icon-180.png",
+    "512": "assets/brand/umpires-call-icon-512.png"
+  },
   "permissions": ["activeTab"],
   "host_permissions": [
     "*://*.espncricinfo.com/*",
@@ -15,7 +20,11 @@
   ],
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "Umpire's Call"
+    "default_title": "Umpire's Call",
+    "default_icon": {
+      "32": "assets/brand/umpires-call-icon-32.png",
+      "128": "assets/brand/umpires-call-icon-180.png"
+    }
   },
   "content_scripts": [
     {
@@ -34,7 +43,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["data/copilot_bundle.json", "data/player_photos.json"],
+      "resources": ["data/copilot_bundle.json", "data/player_photos.json", "assets/brand/*"],
       "matches": ["<all_urls>"]
     }
   ]
