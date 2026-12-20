@@ -13,11 +13,59 @@
     return;
   }
 
-  const match = bundle.sampleMatches && bundle.sampleMatches[0];
-  const rankings = match ? match.captainRankings : [];
-  const rankMap = new Map(rankings.map((r) => [r.playerId, r]));
-  const squadSet = new Set((match ? match.squad : []).map((s) => s.player));
+  const allMatches = bundle.sampleMatches || [];
+  let matchIdx = 0;
+  let match = allMatches[matchIdx];
+  let rankings = match ? match.captainRankings : [];
+  let rankMap = new Map(rankings.map((r) => [r.playerId, r]));
+  let squadSet = new Set((match ? match.squad : []).map((s) => s.player));
   const playerNames = Object.keys(bundle.players);
+
+  function setMatchIndex(idx) {
+    matchIdx = Math.max(0, Math.min(allMatches.length - 1, idx));
+    match = allMatches[matchIdx];
+    rankings = match ? match.captainRankings : [];
+    rankMap = new Map(rankings.map((r) => [r.playerId, r]));
+    squadSet = new Set((match ? match.squad : []).map((s) => s.player));
+    selectedPlayer = null;
+    // Sync mock page squads if present
+    const gtList = document.getElementById("gt-list");
+    const rcbList = document.getElementById("rcb-list");
+    if (gtList && rcbList && match) {
+      const renderTeam = (teamName, container) => {
+        const players = match.squad.filter((s) => s.team === teamName);
+        container.innerHTML = players.map((s) => {
+          const av = initials(s.player);
+          return `<div class="player-item" data-role="${s.role}"><div class="p-left"><div class="avatar">${av}</div><span class="player-name">${s.player}</span></div><div class="p-left"><span class="role-tag">${s.role}</span><button class="sel-btn">+ Pick</button></div></div>`;
+        }).join("");
+      };
+      const bannerTeams = document.querySelector(".match-teams");
+      const bannerMeta = document.querySelector(".match-meta");
+      if (bannerTeams) bannerTeams.textContent = `${match.team1} vs ${match.team2}`;
+      if (bannerMeta) bannerMeta.textContent = `${match.venue} · ${match.date}`;
+      const hdrs = document.querySelectorAll(".team-hdr span:first-child");
+      if (hdrs[0]) hdrs[0].textContent = match.team1;
+      if (hdrs[1]) hdrs[1].textContent = match.team2;
+      renderTeam(match.team1, gtList);
+      renderTeam(match.team2, rcbList);
+      // Re-bind pick buttons
+      document.querySelectorAll(".sel-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const row = btn.closest(".player-item");
+          const selectedCount = document.querySelectorAll(".player-item.selected").length;
+          if (!row.classList.contains("selected") && selectedCount >= 11) return;
+          row.classList.toggle("selected");
+          btn.textContent = row.classList.contains("selected") ? "Picked" : "+ Pick";
+          const sc = document.getElementById("sel-count");
+          if (sc) sc.textContent = document.querySelectorAll(".player-item.selected").length;
+        });
+      });
+      const sc = document.getElementById("sel-count");
+      if (sc) sc.textContent = "0";
+      injectInlinePills();
+    }
+  }
 
   function initials(name) {
     const parts = name.trim().split(/\s+/);
@@ -324,7 +372,6 @@
   dock.className = "dock";
   shadow.appendChild(dock);
 
-  const top5 = rankings.slice(0, 5);
   let activeTab = "cap";
   let selectedPlayer = null;
   let collapsed = false;
@@ -481,6 +528,7 @@
   }
 
   function renderDock() {
+    const top5 = rankings.slice(0, 5);
     const cap1 = top5[0];
     const cap2 = top5[1];
     let detailHtml = "";
@@ -517,7 +565,9 @@
       </div>
       <div class="nav-strip">
         <div class="brand"><span class="logo-sq"></span>UMPIRE'S CALL</div>
-        <span style="color:#7a8086;font-size:10.5px">${match ? match.date : "IPL 2026"}</span>
+        <select id="match-sel" style="border:1px solid #d5dde6;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:600;color:#353534;background:#f8fafc;max-width:175px;">
+          ${allMatches.map((m, i) => `<option value="${i}" ${i === matchIdx ? "selected" : ""}>${m.date} · ${m.team1.split(" ").map(w=>w[0]).join("")} vs ${m.team2.split(" ").map(w=>w[0]).join("")}</option>`).join("")}
+        </select>
       </div>
       ${collapsed ? "" : `
         <div class="hero-sec">
@@ -570,6 +620,13 @@
     if (whySel) {
       whySel.addEventListener("change", (e) => {
         selectedPlayer = e.target.value;
+        renderDock();
+      });
+    }
+    const matchSel = shadow.getElementById("match-sel");
+    if (matchSel) {
+      matchSel.addEventListener("change", (e) => {
+        setMatchIndex(parseInt(e.target.value, 10) || 0);
         renderDock();
       });
     }
