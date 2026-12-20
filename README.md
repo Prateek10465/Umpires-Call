@@ -4,6 +4,19 @@
 
 **Umpire's Call** is a Manifest V3 browser extension and Python analytics engine that turns 19 seasons of IPL ball-by-ball data (2008–2026, 1,243 matches, 295,732 deliveries) into **uncertainty-aware matchup intel** and **captain/vice-captain rankings** right inside the pages fantasy players already visit.
 
+## Problem & User
+- **Target User:** Fantasy cricket players who pick a Dream11-style XI before every match, love stats, and hate losing to friends over a bad **Captain (2x)** or **Vice-Captain (1.5x)** call.
+- **Problem:** Existing fantasy tools live on separate apps or websites, show raw small-sample head-to-head numbers (e.g., "6 balls faced") as if they were reliable, and rarely publish a reproducible, leakage-free backtest.
+
+## Tech Stack
+- **Analytics & Pipeline:** Python 3.12, SQLite, NumPy, Pytest (zero heavy dependencies; runs in ~15s from a fresh clone)
+- **Browser Extension:** Chrome Manifest V3, Vanilla JS, Closed Shadow DOM overlay + Offline JSON bundle (`324 KB`)
+- **AI & Voice:** Grounded number-validated LLM explainer + deterministic offline template fallback + cached ElevenLabs TTS
+
+## How Format (and Twist) Shaped the Design
+- **Browser Extension Format:** Because fantasy decisions happen on third-party match/squad pages, advice must appear **in-page** at the moment of decision without tab switching. Shipping a 45 MB raw CSV inside an extension is impractical, so the pipeline precomputes a compact `324 KB` JSON bundle (`extension/data/copilot_bundle.json`) and renders an isolated **closed Shadow DOM** panel so host-page CSS never breaks our UI.
+- **Snowball Twist:** *(To be documented after the 12:45 PM IST twist reveal in `docs/decisions/`.)*
+
 ## Key Features
 1. **Config-Driven Fantasy Points Engine (`engine/points.py`, `config/scoring.json`):** Converts ball-by-ball deliveries into Dream11 T20 fantasy points, excluding super overs and flagging every rule with `verified: true/false` and its source.
 2. **Empirical-Bayes Shrinkage Matchups (`engine/shrinkage.py`, `engine/matchups.py`):** Shrinks small-sample batter-vs-bowler cells toward the batter's baseline and displays an explicit `low` / `medium` / `high` confidence label.
@@ -41,8 +54,12 @@ pytest -v
 2. Click **Load unpacked** and select the `extension/` folder.
 3. Open `extension/mock/fantasy-page.html` (or any ESPNcricinfo / Cricbuzz match page) and hover over any player name, or click the extension icon for the Captain Ranker popup.
 
-## Documentation
+## Documentation & Licence
 - [Round 1 Design Plan](docs/design-plan.md)
 - [Competitor Analysis & Gap](docs/competitors.md)
 - [Data Dictionary](docs/data-dictionary.md)
 - [Limitations & Unverified Rules](docs/limitations.md)
+- Code Licence: [MIT License](LICENSE) · Dataset Licence: ODC-By 1.0 (*Data from cricsheet.org*)
+
+## Team
+- *(Add team member names & GitHub handles here)*
