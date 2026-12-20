@@ -59,6 +59,11 @@ COMMON_ALIASES = {
     "Tilak Varma": "NT Tilak Varma",
     "Rinku Singh": "RK Singh",
     "Varun Chakravarthy": "CV Varun",
+    "Varun Chakaravarthy": "CV Varun",
+    "Vaibhav Sooryavanshi": "V Suryavanshi",
+    "Vaibhav Suryavanshi": "V Suryavanshi",
+    "Dasun Shanaka": "MD Shanaka",
+    "Phil Salt": "PD Salt",
 }
 
 
