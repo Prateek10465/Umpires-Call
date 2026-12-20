@@ -1,0 +1,65 @@
+{
+  "ruleset_version": "dream11-t20-working-2026.1",
+  "seasons": [
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "matches_evaluated": 367,
+  "strategies": {
+    "umpire_model": {
+      "meanCaptainPoints": 67.64,
+      "meanCaptainPoints2x": 135.28,
+      "top3HitRatePct": 20.16
+    },
+    "season_avg": {
+      "meanCaptainPoints": 62.7,
+      "meanCaptainPoints2x": 125.4,
+      "top3HitRatePct": 18.53
+    },
+    "career_avg": {
+      "meanCaptainPoints": 59.83,
+      "meanCaptainPoints2x": 119.66,
+      "top3HitRatePct": 17.44
+    },
+    "random": {
+      "meanCaptainPoints": 53.45,
+      "meanCaptainPoints2x": 106.9,
+      "top3HitRatePct": 11.17
+    }
+  },
+  "per_season_mean": {
+    "2022": {
+      "umpire_model": 56.31,
+      "season_avg": 59.76,
+      "career_avg": 55.28,
+      "random": 51.38
+    },
+    "2023": {
+      "umpire_model": 70.41,
+      "season_avg": 63.0,
+      "career_avg": 59.08,
+      "random": 55.8
+    },
+    "2024": {
+      "umpire_model": 77.25,
+      "season_avg": 77.08,
+      "career_avg": 58.39,
+      "random": 51.49
+    },
+    "2025": {
+      "umpire_model": 67.69,
+      "season_avg": 60.7,
+      "career_avg": 56.55,
+      "random": 54.73
+    },
+    "2026": {
+      "umpire_model": 66.92,
+      "season_avg": 53.53,
+      "career_avg": 69.76,
+      "random": 53.77
+    }
+  }
+}
