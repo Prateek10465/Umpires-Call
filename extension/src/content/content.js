@@ -4,10 +4,14 @@
   if (document.getElementById(HOST_ID)) return;
 
   let bundle = null;
+  let PLAYER_PHOTOS = {};
   try {
-    const url = chrome.runtime.getURL("data/copilot_bundle.json");
-    const res = await fetch(url);
+    const [res, photoRes] = await Promise.all([
+      fetch(chrome.runtime.getURL("data/copilot_bundle.json")),
+      fetch(chrome.runtime.getURL("data/player_photos.json")),
+    ]);
     bundle = await res.json();
+    PLAYER_PHOTOS = await photoRes.json();
   } catch (err) {
     console.warn("[Umpire's Call] Could not load bundle:", err);
     return;
@@ -49,30 +53,6 @@
     }
     return null;
   }
-
-  const PLAYER_PHOTOS = {
-    "B Sai Sudharsan": "https://documents.iplt20.com/ipl/IPLHeadshot2025/976.png",
-    "Shubman Gill": "https://documents.iplt20.com/ipl/IPLHeadshot2025/62.png",
-    "V Kohli": "https://documents.iplt20.com/ipl/IPLHeadshot2025/2.png",
-    "K Rabada": "assets/players/kagiso_rabada.jpg",
-    "JC Buttler": "assets/players/jos_buttler.jpg",
-    "Rashid Khan": "assets/players/rashid_khan.jpg",
-    "JR Hazlewood": "assets/players/josh_hazlewood.jpg",
-    "V Suryavanshi": "assets/players/vaibhav_suryavanshi.jpg",
-    "JC Archer": "assets/players/jofra_archer.jpg",
-    "Ishan Kishan": "assets/players/ishan_kishan.jpg",
-    "KL Rahul": "assets/players/kl_rahul.jpg",
-    "C Green": "assets/players/cameron_green_cricketer.jpg",
-    "SP Narine": "assets/players/sunil_narine.jpg",
-    "RD Rickelton": "assets/players/ryan_rickelton.jpg",
-    "RG Sharma": "assets/players/rohit_sharma.jpg",
-    "SA Yadav": "assets/players/suryakumar_yadav.jpg",
-    "HH Pandya": "assets/players/hardik_pandya.jpg",
-    "TM Head": "assets/players/travis_head.jpg",
-    "PJ Cummins": "assets/players/pat_cummins.jpg",
-    "SV Samson": "assets/players/sanju_samson.jpg",
-    "YBK Jaiswal": "assets/players/yashasvi_jaiswal.jpg",
-  };
 
   function playerAvatarSvg(name, team) {
     let h = 0;
